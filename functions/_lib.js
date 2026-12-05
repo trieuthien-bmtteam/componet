@@ -26,6 +26,7 @@ export function normalizePermissions(value){
   if(typeof parsed==="string"){try{parsed=JSON.parse(parsed);}catch(e){parsed={};}}
   const out={};
   for(const [key,fallback] of Object.entries(MEMBER_PERMISSION_DEFAULTS))out[key]=typeof parsed?.[key]==="boolean"?parsed[key]:fallback;
+  out.accountType=parsed?.accountType==="client"?"client":"member";
   if(out.editComponents||out.deleteComponents||out.adjustStock||out.viewStock)out.viewComponents=true;
   if(out.manageCategories||out.deleteCategories)out.viewCategories=true;
   if(out.manageLocations||out.deleteLocations)out.viewLocations=true;
