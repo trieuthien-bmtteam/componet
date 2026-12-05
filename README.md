@@ -199,7 +199,7 @@ V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspa
 ## 16. V8 — Portfolio Studio & smoother workspace transitions
 
 - Admin có khu vực Portfolio Studio trong Cài đặt để biên tập hồ sơ cá nhân, ảnh đại diện, ảnh Hero, giới thiệu, kỹ năng, thành tựu, kinh nghiệm, học vấn, chứng chỉ và liên kết liên hệ.
-- Có thể xem trước trang Portfolio ở chế độ khách trước khi bật công khai.
+- Admin có thể mở bản xem trước đã lưu kể cả khi Portfolio chưa bật công khai; API kiểm tra phiên Admin trước khi trả nội dung nháp.
 - Mỗi dự án hỗ trợ case study gồm vai trò, bài toán, giải pháp và kết quả; chỉ trường được whitelist mới được trả về API công khai.
 - API Portfolio chỉ xuất dữ liệu đã bật công khai và đã lọc URL HTTPS; không trả về ghi chú nội bộ, số lượng tồn kho, tài khoản hoặc dữ liệu quản trị.
 - API dữ liệu bảo toàn các trường Portfolio khi thành viên cập nhật dữ liệu khác; chỉ Admin được thay đổi hồ sơ công khai.
