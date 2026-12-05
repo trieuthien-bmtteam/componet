@@ -536,7 +536,7 @@
   function aiSuggestedCode(item,index){
     const token=String(item.mpn||("NEW-"+(index+1))).toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,19)||("NEW-"+(index+1));
     const base="AI-"+token;let code=base,n=2;
-    while(db.components.some(x=>String(x.code||"").toLowerCase()===code.toLowerCase())){code=base+"-"+n;n++;}
+    while(db.components.some(x=>String(x.code||"").toLowerCase()===code.toLowerCase())||pendingAiImport?.items?.slice(0,index).some(x=>String(x.mpn||"").trim().toLowerCase()===String(item.mpn||"").trim().toLowerCase())){code=base+"-"+n;n++;}
     return code;
   }
   function aiSpecsText(specs){return Object.entries(specs||{}).map(([k,v])=>k+": "+v).join("\n");}
@@ -544,7 +544,7 @@
     const existing=db.components.find(x=>item.mpn&&String(x.mpn||"").trim().toLowerCase()===String(item.mpn).trim().toLowerCase());
     const matchCategory=db.categories.find(x=>String(x.name||"").toLowerCase()===String(item.category||"").toLowerCase())||db.categories.find(x=>item.category&&String(x.name||"").toLowerCase().includes(String(item.category).toLowerCase()));
     const categoryOptions='<option value="">Chọn danh mục...</option>'+db.categories.map(x=>'<option value="'+esc(x.id)+'" '+(matchCategory?.id===x.id?"selected":"")+'>'+esc(x.name)+'</option>').join("");
-    const componentOptions=db.components.map(x=>'<option value="'+esc(x.id)+'" '+(existing?.id===x.id?"selected":"")+'>'+esc(x.name+" · "+(x.mpn||x.code))+'</option>').join("");
+    const componentOptions='<option value="">Chọn linh kiện...</option>'+db.components.map(x=>'<option value="'+esc(x.id)+'" '+(existing?.id===x.id?"selected":"")+'>'+esc(x.name+" · "+(x.mpn||x.code))+'</option>').join("");
     const actionOptions='<option value="new" '+(!existing?"selected":"")+'>Tạo linh kiện mới</option>'+(existing?'<option value="stock" selected>Cộng vào linh kiện đã có</option>':'')+'<option value="skip">Bỏ qua dòng này</option>';
     const candidates=(item.datasheetCandidates||[]).map(x=>'<div class="ai-import-candidate"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+icon("ti-file-type-pdf")+esc(x.label||"Datasheet")+'</a><button type="button" data-action="choose-ai-datasheet" data-row="'+index+'" data-url="'+esc(x.url)+'">Chọn link</button></div>').join("");
     const quantity=item.quantity==null?"":String(item.quantity),price=item.unitPrice==null?"":String(item.unitPrice);
