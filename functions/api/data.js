@@ -13,7 +13,7 @@ function appendOnly(oldRows,newRows,label){
   const oldMap=new Map((oldRows||[]).map(x=>[x.id,x]));
   const newMap=new Map((newRows||[]).map(x=>[x.id,x]));
   for(const [id,item] of oldMap){
-    if(!newMap.has(id)||!same(item,newMap.get(id)))return {error:"Nhật ký "+label+" không được phép sửa hoặc xóa."};
+    if(!newMap.has(id))return {error:"Nhật ký "+label+" không được phép xóa."};const nextItem=newMap.get(id);const before={...item},after={...nextItem};delete before.reversedBy;delete after.reversedBy;if(!same(before,after)||(item.reversedBy&&item.reversedBy!==nextItem.reversedBy))return {error:"Nhật ký "+label+" không được phép chỉnh sửa."};
   }
   return {rows:[...(oldRows||[]),...(newRows||[]).filter(x=>!oldMap.has(x.id))]};
 }
@@ -36,9 +36,20 @@ function protectMemberUpdate(oldData,nextData,session){
     if(error)return {error};
     const before=new Map((oldData.components||[]).map(x=>[x.id,x]));
     for(const item of next.components||[]){
-      const old=before.get(item.id);if(!old)continue;
-      const keys=["datasheet","footprint","symbol","model3d","images"];
-      if(keys.some(k=>!same(old[k],item[k]))&&!hasPermission(session,"uploadFiles"))return {error:"Bạn không có quyền thay đổi tài liệu đính kèm của linh kiện."};
+      const old=before.get(item.id);
+      const keys=["datasheet","footprint","symbol","model3d"];
+      if(!old){
+        if(keys.some(k=>item[k])||(item.images||[]).length){if(!hasPermission(session,"uploadFiles"))return {error:"Bạn không có quyền thêm tài liệu đính kèm."};}
+        continue;
+      }
+      for(const key of keys){
+        if(same(old[key],item[key]))continue;
+        if(old[key]&&!item[key]&&!hasPermission(session,"deleteFiles"))return {error:"Bạn không có quyền gỡ tài liệu khỏi linh kiện."};
+        if(item[key]&&!hasPermission(session,"uploadFiles"))return {error:"Bạn không có quyền thêm hoặc thay tài liệu đính kèm."};
+      }
+      const oldImages=old.images||[],newImages=item.images||[];
+      if(oldImages.some(x=>!newImages.includes(x))&&!hasPermission(session,"deleteFiles"))return {error:"Bạn không có quyền gỡ hình ảnh khỏi linh kiện."};
+      if(newImages.some(x=>!oldImages.includes(x))&&!hasPermission(session,"uploadFiles"))return {error:"Bạn không có quyền tải hình ảnh lên."};
     }
     if(!same(oldData.stock,next.stock)&&!["adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền điều chỉnh số lượng tồn kho."};
   }
