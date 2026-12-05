@@ -166,3 +166,16 @@ V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspa
 5. Nếu muốn giới thiệu linh kiện, mở form linh kiện và bật **Cho phép khách xem linh kiện này**. Chọn riêng các link tài liệu có thể chia sẻ.
 6. Lưu và mở `/?view=portfolio` để kiểm tra như khách truy cập.
 
+
+
+## 14. V6 — Inventory repair, motion và Hybrid Portfolio
+
+- Sửa lỗi khiến tab Kho linh kiện không render: `renderComponents()` gọi `matches()` nhưng hàm lọc này bị thiếu trong `assets/js/app.js`. Đã bổ sung lại bộ lọc theo từ khóa, danh mục, vị trí, tình trạng tồn, yêu thích và lưu trữ.
+- Tìm kiếm không phân biệt chữ hoa/thường và dấu tiếng Việt; hỗ trợ tra theo mã, tên, MPN, package, hãng, giá trị, thông số, tài liệu và mã footprint.
+- Sửa số cột của bảng theo quyền xem tồn kho để không lệch tiêu đề/cột với tài khoản bị giới hạn quyền.
+- Gỡ nhánh xử lý click `data-view` trùng lặp, tránh click xuyên từ phần tử con lên thẻ/dòng linh kiện.
+- Giữ cơ chế khóa phiên bản khi ghi D1. Nếu hai thiết bị cùng sửa một phiên bản, hệ thống tải dữ liệu mới nhất và yêu cầu thao tác lại thay vì ghi đè âm thầm.
+- Bổ sung chuyển cảnh khi đổi trang, hiệu ứng vào bảng linh kiện, hover cho thẻ/nút/điều chỉnh tồn và animation cho modal; tôn trọng `prefers-reduced-motion`.
+- Guest Portfolio theo hướng Hybrid: giới thiệu cá nhân, lĩnh vực kỹ thuật, kỹ năng lấy từ dự án công khai, thống kê dự án/linh kiện, thư viện dự án và linh kiện.
+- Bump service worker cache sang V6 để trình duyệt tải đúng JS/CSS đã sửa.
+
