@@ -586,7 +586,7 @@
       '<div class="form-grid ai-invoice-meta"><div class="field"><label>Nhà cung cấp / cửa hàng</label><input id="aiImportSupplier" value="'+esc(invoice.supplier||"")+'"></div><div class="field"><label>Số hóa đơn</label><input id="aiImportInvoiceNumber" value="'+esc(invoice.invoiceNumber||"")+'"></div><div class="field"><label>Ngày hóa đơn</label><input id="aiImportInvoiceDate" value="'+esc(invoice.invoiceDate||"")+'"></div><div class="field"><label>Tiền tệ mặc định</label><input id="aiImportCurrency" value="'+esc(invoice.currency||"VND")+'"></div></div>'+
       '<div class="ai-import-review-list" id="aiImportReview">'+cards+'</div>'+
       '<div class="ai-import-confirm-note"><i class="ti ti-shield-check"></i><span>Chưa có dữ liệu nào được ghi. Một lần CONFIRM sẽ tạo linh kiện mới, cộng tồn kho cho MPN trùng nếu bạn chọn, và ghi nhật ký nhập kho.</span></div>';
-    modal("Kiểm tra dữ liệu trước khi nhập","Sửa những trường AI chưa đọc chính xác. Số lượng chưa nhận diện được sẽ để trống và bắt buộc nhập.",body,'<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="confirm-ai-import">'+icon("ti-check")+' CONFIRM · Nhập '+data.items.length+' dòng</button>',true);
+    modal("Kiểm tra dữ liệu trước khi nhập","Sửa những trường AI chưa đọc chính xác. Số lượng chưa nhận diện được sẽ để trống và bắt buộc nhập.",body,'<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="confirm-ai-import" type="button">'+icon("ti-check")+' CONFIRM · Nhập '+data.items.length+' dòng</button>',true);
   }
   function parseAiSpecs(value){
     const out={};
@@ -596,6 +596,7 @@
   async function confirmAiImport(){
     if(currentUser?.role!=="admin"||!requireWrite()){toast("Không đủ quyền","Chỉ Admin được nhập dữ liệu bằng AI.","error");return;}
     const rows=$("#aiImportReview [data-ai-row]");
+    if(!rows.length){toast("Không có dữ liệu để nhập","Hãy phân tích lại nguồn sản phẩm hoặc hóa đơn.","error");return;}
     const supplier=$("#aiImportSupplier")?.value.trim()||"",invoiceNumber=$("#aiImportInvoiceNumber")?.value.trim()||"",invoiceDate=$("#aiImportInvoiceDate")?.value.trim()||"",defaultCurrency=$("#aiImportCurrency")?.value.trim()||"VND";
     const operations=[],codes=new Set(db.components.map(x=>String(x.code||"").toLowerCase()));
     for(const row of rows){
@@ -1132,7 +1133,12 @@
         case "add-component":openComponentForm();break;
         case "ai-import-components":openAiImportModal();break;
         case "analyze-ai-import":analyzeComponentSource();break;
-        case "confirm-ai-import":confirmAiImport();break;
+        case "confirm-ai-import":{
+          if(action.disabled)break;
+          action.disabled=true;action.classList.add("is-loading");
+          confirmAiImport().catch(error=>toast("Không thể xác nhận nhập kho",error?.message||"Đã xảy ra lỗi khi xử lý dữ liệu.","error")).finally(()=>{if(action.isConnected){action.disabled=false;action.classList.remove("is-loading");}});
+          break;
+        }
         case "choose-ai-datasheet":{const input=$("#aiDatasheet-"+action.dataset.row);if(input)input.value=action.dataset.url||"";break;}
         case "edit-component":closeModal();openComponentForm(id);break;
         case "save-component":saveComponent();break;
