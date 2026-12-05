@@ -12,6 +12,33 @@ export async function passwordHash(password,saltHex){const material=await crypto
 export function safeEqual(a,b){a=String(a);b=String(b);let diff=a.length^b.length;const n=Math.max(a.length,b.length);for(let i=0;i<n;i++)diff|=(a.charCodeAt(i%Math.max(1,a.length))||0)^(b.charCodeAt(i%Math.max(1,b.length))||0);return diff===0;}
 export function validUsername(s){return /^[A-Za-z0-9_.-]{3,32}$/.test(String(s||""));}
 export function validPassword(s){return typeof s==="string"&&s.length>=10&&s.length<=128;}
+export const MEMBER_PERMISSION_DEFAULTS={
+  viewDashboard:true,viewComponents:true,editComponents:true,deleteComponents:false,adjustStock:true,
+  viewCategories:true,manageCategories:false,deleteCategories:false,
+  viewLocations:true,manageLocations:false,deleteLocations:false,
+  viewProjects:true,manageProjects:true,deleteProjects:false,manageBom:true,consumeBom:false,
+  viewLibrary:true,uploadFiles:true,deleteFiles:false,
+  viewCount:true,performCount:true,viewHistory:true,
+  viewData:false,backupData:false,viewSettings:false,manageSettings:false
+};
+export function normalizePermissions(value){
+  let parsed=value;
+  if(typeof parsed==="string"){try{parsed=JSON.parse(parsed);}catch(e){parsed={};}}
+  const out={};
+  for(const [key,fallback] of Object.entries(MEMBER_PERMISSION_DEFAULTS))out[key]=typeof parsed?.[key]==="boolean"?parsed[key]:fallback;
+  return out;
+}
+export async function loadUserPermissions(env,userId,role){
+  if(role==="admin")return Object.fromEntries(Object.keys(MEMBER_PERMISSION_DEFAULTS).map(k=>[k,true]));
+  const row=await env.DB.prepare("SELECT value FROM app_meta WHERE key=?").bind("user_permissions:"+userId).first();
+  return normalizePermissions(row?.value||null);
+}
+export function hasPermission(session,key){
+  if(!session)return false;
+  if(session.user?.role==="admin")return true;
+  return session.user?.permissions?.[key]===true;
+}
+
 export async function createSession(env,user,request,remember=true,deviceName="Thiết bị"){
   const raw=new Uint8Array(32);crypto.getRandomValues(raw);const token=b64url(raw),tokenHash=await sha256(token),id=crypto.randomUUID();
   const days=remember?30:1,created=new Date(),expires=new Date(created.getTime()+days*86400000).toISOString();
@@ -26,7 +53,7 @@ export async function getSession(context){
   const row=await context.env.DB.prepare("SELECT s.id AS session_id,s.user_id,s.expires_at,u.username,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? LIMIT 1").bind(tokenHash,now).first();
   if(!row||!row.is_active)return null;
   await context.env.DB.prepare("UPDATE sessions SET last_seen_at=? WHERE id=?").bind(now,row.session_id).run();
-  return {id:row.session_id,user:{id:row.user_id,username:row.username,role:row.role},expiresAt:row.expires_at};
+  const permissions=await loadUserPermissions(context.env,row.user_id,row.role);return {id:row.session_id,user:{id:row.user_id,username:row.username,role:row.role,permissions},expiresAt:row.expires_at};
 }
 export async function requireUser(context){const s=await getSession(context);return s||null;}
 export async function requireAdmin(context){const s=await getSession(context);return s&&s.user.role==="admin"?s:null;}
