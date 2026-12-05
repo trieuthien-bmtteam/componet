@@ -30,6 +30,25 @@ export async function onRequestGet(context){
     })).slice(0,20),
     bomUrl:p.shareBomPublic===true?safeHttps(p.bomUrl):""
   })).slice(0,100):[];
+  const categoryMap=new Map((state.categories||[]).map(c=>[c.id,c.name]));
+  const components=enabled?(state.components||[]).filter(c=>c.publicVisible===true&&!c.archived).map(c=>{
+    const links=[];
+    for(const [key,label] of [["datasheet","Datasheet"],["footprint","Footprint / PCB"],["symbol","Schematic Symbol"],["model3d","3D Model"]]){
+      if(c[key+"Visibility"]==="public"){const url=safeHttps(c[key]);if(url)links.push({label,url});}
+    }
+    if(c.imageVisibility==="public")for(const urlValue of (c.images||[]).slice(0,8)){const url=safeHttps(urlValue);if(url)links.push({label:"Hình ảnh",url});}
+    return {
+      id:shortText(c.id,100),
+      title:shortText(c.name,120),
+      category:shortText(categoryMap.get(c.categoryId)||"Linh kiện",80),
+      value:shortText(c.value,100),
+      package:shortText(c.package,80),
+      manufacturer:shortText(c.manufacturer,100),
+      mpn:shortText(c.mpn,100),
+      description:shortText(c.publicDescription,800),
+      links:links.slice(0,12)
+    };
+  }).slice(0,200):[];
   const contactUrl=safeHttps(settings.portfolioContactUrl);
   return json({
     enabled,
@@ -38,6 +57,7 @@ export async function onRequestGet(context){
     intro:shortText(settings.portfolioIntro||"Không gian giới thiệu các dự án và sản phẩm kỹ thuật.",500),
     about:enabled?shortText(settings.portfolioAbout,1600):"",
     contactUrl:enabled?contactUrl:"",
-    projects
+    projects,
+    components
   });
 }
