@@ -7,7 +7,7 @@
   const fmt = n => new Intl.NumberFormat("vi-VN").format(Number(n||0));
   const date = (d, time=false) => d ? new Intl.DateTimeFormat("vi-VN",time?{dateStyle:"short",timeStyle:"short"}:{dateStyle:"medium"}).format(new Date(d)) : "—";
   const COLORS=["#5875ed","#16a6c9","#e0a03b","#8064d8","#23a47c","#d66f8a","#718096","#b27b55"];
-  let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null;
+  let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null;\n  let renderedPage="";
   const recentViews = JSON.parse(localStorage.getItem("thien-v2-recent")||"[]");
   const UI_PREF_KEY = "thien-v2-ui-prefs";
   const UI_DEFAULTS = {zoom:100,fontSize:130,fontFamily:"be",sidebar:270,content:1550,density:"comfortable"};
@@ -146,6 +146,30 @@
       </div>
       <div class="card" style="margin-top:16px"><div class="card-head"><div><h2 class="card-title">Hoạt động kho gần đây</h2><div class="card-subtitle">Nhật ký điều chỉnh số lượng</div></div><button class="btn btn-sm" data-page="history">Lịch sử ${icon("ti-arrow-right")}</button></div><div class="activity-list">${recent.map(activity).join("")||`<div class="empty-state">Chưa có hoạt động mới.</div>`}</div></div>`;
   }
+  function normalizeInventorySearch(value){
+    return String(value??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("vi").trim();
+  }
+  function matches(c){
+    if(!c||typeof c!=="object")return false;
+    if(categoryFilter!=="all"&&String(c.categoryId||"")!==String(categoryFilter))return false;
+    if(locationFilter!=="all"&&!stockRows(c.id).some(row=>String(row.locationId)===String(locationFilter)))return false;
+    if(stockFilter==="favorite"&&!c.favorite)return false;
+    if(stockFilter==="active"&&c.archived)return false;
+    if(stockFilter==="archived"&&!c.archived)return false;
+    const total=qty(c.id),minimum=Math.max(0,Number(c.minQty??db.settings.lowStockDefault??3));
+    if(stockFilter==="low"&&(total<=0||total>minimum))return false;
+    if(stockFilter==="out"&&total>0)return false;
+    if(stockFilter==="available"&&total<=minimum)return false;
+    const query=normalizeInventorySearch(search);
+    if(!query)return true;
+    const specs=Object.entries(c.specs&&typeof c.specs==="object"?c.specs:{}).flat();
+    const searchable=[
+      c.code,c.name,c.value,c.package,c.manufacturer,c.mpn,c.unit,c.notes,
+      category(c.categoryId).name,...specs,...(c.alternatives||[]),
+      c.datasheet,c.footprint,c.symbol,c.model3d,...(c.images||[])
+    ].map(normalizeInventorySearch).join(" ");
+    return searchable.includes(query);
+  }
   function renderComponentRow(c){
     const cat=category(c.categoryId),stock=can("viewStock");
     return `<tr data-view="${c.id}"><td><input class="table-check" type="checkbox" data-select="${c.id}" ${selected.has(c.id)?"checked":""}></td><td><div class="part-cell"><div class="part-avatar">${icon(cat.icon)}</div><div><div class="part-name">${esc(c.name)}</div><div class="part-code">${esc(c.code)} · ${esc(c.mpn||"No MPN")}</div></div></div></td><td><span class="tag tag-blue">${esc(cat.name)}</span></td><td>${esc(c.value||"—")}</td><td>${esc(c.package||"—")}</td>${stock?`<td class="qty-cell ${low(c)?"low":""}">${can("adjustStock")?`<div class="qty-stepper"><button type="button" title="Giảm 1" data-action="quick-adjust" data-id="${c.id}" data-delta="-1">−</button><strong>${fmt(qty(c.id))}</strong><button type="button" title="Tăng 1" data-action="quick-adjust" data-id="${c.id}" data-delta="1">+</button></div>`:`${fmt(qty(c.id))}`} <span class="qty-unit">${esc(c.unit)}</span></td><td>${c.archived?'<span class="tag tag-gray">Đã lưu trữ</span>':status(c)}</td><td><span class="helper">${stockRows(c.id).length} vị trí</span></td>`:""}<td><div class="row-actions"><button class="row-action" title="Chi tiết" data-action="view-component" data-id="${c.id}">${icon("ti-eye")}</button>${can("editComponents")?`<button class="row-action" title="Sửa" data-action="edit-component" data-id="${c.id}">${icon("ti-pencil")}</button>`:""}${can("deleteComponents")?`<button class="row-action danger-action" title="Xóa linh kiện" data-action="delete-component" data-id="${c.id}">${icon("ti-trash")}</button>`:""}</div></td></tr>`;
@@ -156,12 +180,14 @@
   }
   function renderComponents(){
     const items=db.components.filter(matches);
-    const actionButtons=(can("editComponents")?btn("Thêm linh kiện","ti-plus","add-component",true):"")+(can("viewStock")?btn("Quét QR","ti-scan","scan"):"")+`<div class="pill-tabs"><button class="${viewMode==="table"?"active":""}" data-action="view-table">${icon("ti-list")}</button><button class="${viewMode==="grid"?"active":""}" data-action="view-grid">${icon("ti-layout-grid")}</button></div>`;
-    const toolbar=`<div class="table-toolbar"><div class="toolbar-left"><label class="search-field">${icon("ti-search")}<input id="componentSearch" value="${esc(search)}" placeholder="Tên, mã, MPN, thông số..."></label></div><div class="toolbar-right"><select class="select-field" id="categoryFilter"><option value="all">Tất cả danh mục</option>${db.categories.map(c=>`<option value="${c.id}" ${categoryFilter===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select><select class="select-field" id="locationFilter"><option value="all">Mọi vị trí</option>${db.locations.map(l=>`<option value="${l.id}" ${locationFilter===l.id?"selected":""}>${esc(locPath(l.id))}</option>`).join("")}</select><select class="select-field" id="stockFilter"><option value="all">Mọi trạng thái</option><option value="low" ${stockFilter==="low"?"selected":""}>Sắp hết</option><option value="out" ${stockFilter==="out"?"selected":""}>Hết hàng</option><option value="available" ${stockFilter==="available"?"selected":""}>Còn đủ</option><option value="favorite" ${stockFilter==="favorite"?"selected":""}>Yêu thích</option><option value="active" ${stockFilter==="active"?"selected":""}>Đang quản lý</option><option value="archived" ${stockFilter==="archived"?"selected":""}>Đã lưu trữ</option></select></div></div>`;
-    let body=viewMode==="table"?`<div class="table-scroll"><table class="data-table"><thead><tr><th><input type="checkbox" id="selectAll" class="table-check"></th><th>Linh kiện / mã nội bộ</th><th>Danh mục</th><th>Giá trị</th><th>Package</th><th>Tổng số lượng</th><th>Trạng thái</th>${can("viewStock")?"<th>Vị trí</th>":""}<th></th></tr></thead><tbody>${items.map(renderComponentRow).join("")||`<tr><td colspan="9"><div class="empty-state"><i class="ti ti-search"></i><strong>Không tìm thấy linh kiện</strong><span>Thử thay đổi bộ lọc hoặc từ khóa.</span></div></td></tr>`}</tbody></table></div>`:`<div class="card-body"><div class="grid-view">${items.map(renderComponentCard).join("")||`<div class="empty-state"><strong>Không tìm thấy linh kiện</strong></div>`}</div></div>`;
-    return `${header("INVENTORY","Kho linh kiện","Tìm kiếm theo mã, MPN, thông số; quản lý số lượng tại nhiều vị trí.",actionButtons)}
-      <div class="card table-card"><div class="card-head"><div><h2 class="card-title">Danh sách linh kiện</h2><div class="card-subtitle">${items.length} kết quả · ${activeComponents().length} đang quản lý · ${db.components.length} tổng cộng</div></div>${selected.size?`<div class="quick-actions"><span class="tag tag-blue">${selected.size} đã chọn</span><button class="btn btn-sm btn-danger" data-action="bulk-delete-components">${icon("ti-trash")} Xóa đã chọn</button></div>`:`<span class="tag tag-gray">${writable()?"Cloud · đã đăng nhập":"Chưa đăng nhập"}</span>`}</div>${toolbar}${body}<div class="table-footer"><span>Hiển thị ${items.length} / ${db.components.length} linh kiện</span><span>Nhấn dòng để xem chi tiết · ⭐ để ghim yêu thích</span></div></div>`;
+    const showStock=can("viewStock"),columnCount=showStock?9:6;
+    const actionButtons=(can("editComponents")?btn("Thêm linh kiện","ti-plus","add-component",true):"")+(showStock?btn("Quét QR","ti-scan","scan"):"")+\`<div class="pill-tabs"><button class="\${viewMode==="table"?"active":""}" data-action="view-table">\${icon("ti-list")}</button><button class="\${viewMode==="grid"?"active":""}" data-action="view-grid">\${icon("ti-layout-grid")}</button></div>\`;
+    const toolbar=\`<div class="table-toolbar inventory-toolbar"><div class="toolbar-left"><label class="search-field">\${icon("ti-search")}<input id="componentSearch" value="\${esc(search)}" placeholder="Tên, mã, MPN, thông số..."></label></div><div class="toolbar-right"><select class="select-field" id="categoryFilter"><option value="all">Tất cả danh mục</option>\${db.categories.map(c=>\`<option value="\${esc(c.id)}" \${categoryFilter===c.id?"selected":""}>\${esc(c.name)}</option>\`).join("")}</select><select class="select-field" id="locationFilter"><option value="all">Mọi vị trí</option>\${db.locations.map(l=>\`<option value="\${esc(l.id)}" \${locationFilter===l.id?"selected":""}>\${esc(locPath(l.id))}</option>\`).join("")}</select><select class="select-field" id="stockFilter"><option value="all">Mọi trạng thái</option><option value="low" \${stockFilter==="low"?"selected":""}>Sắp hết</option><option value="out" \${stockFilter==="out"?"selected":""}>Hết hàng</option><option value="available" \${stockFilter==="available"?"selected":""}>Còn đủ</option><option value="favorite" \${stockFilter==="favorite"?"selected":""}>Yêu thích</option><option value="active" \${stockFilter==="active"?"selected":""}>Đang quản lý</option><option value="archived" \${stockFilter==="archived"?"selected":""}>Đã lưu trữ</option></select></div></div>\`;
+    const body=viewMode==="table"?\`<div class="table-scroll"><table class="data-table"><thead><tr><th><input type="checkbox" id="selectAll" class="table-check"></th><th>Linh kiện / mã nội bộ</th><th>Danh mục</th><th>Giá trị</th><th>Package</th>\${showStock?"<th>Tổng số lượng</th><th>Trạng thái</th><th>Vị trí</th>":""}<th></th></tr></thead><tbody>\${items.map(renderComponentRow).join("")||\`<tr><td colspan="\${columnCount}"><div class="empty-state"><i class="ti ti-search"></i><strong>Không tìm thấy linh kiện</strong><span>Thử thay đổi bộ lọc hoặc từ khóa.</span></div></td></tr>\`}</tbody></table></div>\`:\`<div class="card-body"><div class="grid-view">\${items.map(renderComponentCard).join("")||\`<div class="empty-state"><strong>Không tìm thấy linh kiện</strong></div>\`}</div></div>\`;
+    return \`\${header("INVENTORY","Kho linh kiện","Tìm kiếm theo mã, MPN, thông số; quản lý số lượng tại nhiều vị trí.",actionButtons)}
+      <div class="card table-card inventory-table-card"><div class="card-head"><div><h2 class="card-title">Danh sách linh kiện</h2><div class="card-subtitle">\${items.length} kết quả · \${activeComponents().length} đang quản lý · \${db.components.length} tổng cộng</div></div>\${selected.size?\`<div class="quick-actions"><span class="tag tag-blue">\${selected.size} đã chọn</span><button class="btn btn-sm btn-danger" data-action="bulk-delete-components">\${icon("ti-trash")} Xóa đã chọn</button></div>\`:\`<span class="tag tag-gray">\${writable()?"Cloud · đã đăng nhập":"Chưa đăng nhập"}</span>\`}</div>\${toolbar}\${body}<div class="table-footer"><span>Hiển thị \${items.length} / \${db.components.length} linh kiện</span><span>Nhấn dòng để xem chi tiết · ⭐ để ghim yêu thích</span></div></div>\`;
   }
+
   function renderCategories(){
     return `${header("ORGANIZATION","Danh mục linh kiện","Mỗi danh mục có bộ thông số kỹ thuật riêng, có thể tùy chỉnh.",writable()?btn("Thêm danh mục","ti-plus","add-category",true):"")}
       <div class="cards-grid">${db.categories.map(c=>{const items=activeComponents().filter(x=>x.categoryId===c.id);return `<div class="card category-card"><div class="category-card-top"><div class="category-symbol" style="background:${c.color}20;color:${c.color}">${icon(c.icon||"ti-box")}</div>${writable()?`<div class="row-actions"><button class="row-action" title="Sửa danh mục" data-action="edit-category" data-id="${c.id}">${icon("ti-pencil")}</button><button class="row-action danger-action" title="Xóa danh mục" data-action="delete-category" data-id="${c.id}">${icon("ti-trash")}</button></div>`:""}</div><h3>${esc(c.name)}</h3><p>${esc(c.description||"")}</p><div class="category-card-bottom"><span>${items.length} SKU · ${(c.specFields||[]).length} trường kỹ thuật</span><strong style="color:${c.color}">${fmt(items.reduce((s,x)=>s+qty(x.id),0))} đơn vị</strong></div></div>`}).join("")}</div>`;
@@ -304,7 +330,10 @@
     const map={dashboard:renderDashboard,components:renderComponents,categories:renderCategories,projects:renderProjects,library:renderLibrary,count:renderCount,history:renderHistory,data:renderData,settings:renderSettings,users:renderUsers};
     if(isClient()&&page==="dashboard")page="projects";if(!canPage(page))page=isClient()?"projects":Object.keys(map).find(k=>canPage(k))||"";
     if(!page){$("#mainContent").innerHTML=header("ACCESS","Chưa được cấp quyền","Liên hệ quản trị viên để được cấp quyền truy cập các khu vực cần thiết.");updateModeUI();applyPermissionVisibility();return;}
-    $("#mainContent").innerHTML=(map[page]||renderDashboard)();
+    const main=$("#mainContent"),pageChanged=renderedPage!==page;
+    main.innerHTML=(map[page]||renderDashboard)();
+    if(pageChanged){main.classList.remove("workspace-page-enter");void main.offsetWidth;main.classList.add("workspace-page-enter");}
+    renderedPage=page;
     updateModeUI();applyPermissionVisibility();
   }
 
