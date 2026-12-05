@@ -195,6 +195,9 @@ function normalizeItem(raw,invoice,sourceUrl,imageUrl){
     specs,
     datasheetUrl:"",
     datasheetCandidates:[],
+    footprintUrl:"",
+    symbolUrl:"",
+    model3dUrl:"",
     productUrl:sourceUrl,
     imageUrl:imageUrl||"",
     confidence:Math.max(0,Math.min(1,Number(raw?.confidence)||0)),
@@ -316,6 +319,9 @@ export async function onRequestPost(context){
   const searchResults=await Promise.all(searchQueue.map(x=>searchDatasheets(x.mpn,x.manufacturer)));
   const searchMap=new Map(searchQueue.map((x,i)=>[x,searchResults[i]]));
   for(const item of items){
+    item.footprintUrl=pageLinks.find(x=>/footprint/i.test(x.label||""))?.url||"";
+    item.symbolUrl=pageLinks.find(x=>/symbol|schematic/i.test(x.label||""))?.url||"";
+    item.model3dUrl=pageLinks.find(x=>/3d model|step|stp/i.test(x.label||""))?.url||"";
     const candidates=[...pageLinks,...(searchMap.get(item)||[])];
     const seen=new Set();
     item.datasheetCandidates=candidates.filter(x=>{
