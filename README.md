@@ -213,7 +213,7 @@ V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspa
 
 - Chỉ Admin được mở **Kho linh kiện → Nhập bằng AI**.
 - Đầu vào: URL HTTPS của trang sản phẩm, PDF/ảnh hóa đơn (PDF/JPG/PNG/WebP), hoặc văn bản được dán trực tiếp.
-- Với hóa đơn PDF/ảnh, PDF.js trích xuất lớp văn bản; nếu là ảnh scan thì Tesseract.js OCR ngay trên trình duyệt (tiếng Anh + tiếng Việt). File gốc không được gửi lên API và không tự lưu.
+- Với hóa đơn PDF/ảnh, PDF.js trích xuất lớp văn bản; nếu là ảnh scan thì Tesseract.js OCR ngay trên trình duyệt (tiếng Anh + tiếng Việt). Hai thư viện này chỉ được tải khi Admin mở tính năng nhập, không làm chậm lần tải website bình thường. File gốc không được gửi lên API và không tự lưu.
 - Cloudflare Pages Function `/api/import/analyze` dùng Workers AI để trích xuất nhiều dòng linh kiện theo JSON Schema. AI không được tự tạo thông số, MPN, số lượng hay giá khi nguồn không có bằng chứng.
 - Với MPN nhận diện được, hệ thống tìm ứng viên datasheet PDF trên trang sản phẩm hoặc kết quả web. URL chỉ được điền vào bản nháp nếu có link thực tế; các ứng viên đều hiển thị để Admin kiểm tra.
 - Màn hình review cho phép sửa tên, mã nội bộ, MPN, danh mục, package, số lượng, đơn giá, nhà cung cấp, hóa đơn, vị trí kho, datasheet và thông số.
