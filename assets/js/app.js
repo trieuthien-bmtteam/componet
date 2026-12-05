@@ -254,7 +254,7 @@
           <span class="helper">Mẹo: có thể kéo cạnh phải của thanh điều hướng để thay đổi độ rộng trực tiếp.</span>
         </div>
         <div class="card settings-card"><h3>PWA & Offline</h3><p>Có thể cài website lên màn hình chính. Giao diện được cache; dữ liệu kho và tài liệu cần kết nối Internet và phiên đăng nhập còn hiệu lực.</p><span class="tag tag-green">PWA enabled</span></div>
-        <div class="card settings-card"><h3>Kiến trúc lưu trữ</h3><p>Repository Public chỉ chứa mã nguồn. Cloudflare D1 lưu JSON kho và tài khoản; R2 lưu datasheet, hình ảnh và tài liệu kỹ thuật riêng tư. Không dùng Supabase.</p><span class="tag tag-green">V3 · Authenticated Cloud</span></div>
+        <div class="card settings-card"><h3>Kiến trúc lưu trữ</h3><p>Cloudflare D1 lưu dữ liệu quản lý và tài khoản. Datasheet, BOM, hình ảnh và tài liệu kỹ thuật được gắn bằng URL do Admin lựa chọn; website không tải các file này vào database.</p><span class="tag tag-green">V5 · Private workspace + Public portfolio</span></div>
       </div>`;
   }
 
@@ -765,7 +765,7 @@
     db.settings.portfolioAbout=$("#portfolioAbout").value.trim();
     db.settings.portfolioContactUrl=$("#portfolioContactUrl").value.trim();
     if(db.settings.portfolioContactUrl&&!/^https:\/\//i.test(db.settings.portfolioContactUrl)){toast("Link liên hệ không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
-    if(await persist("Đã lưu cài đặt")){const brand=$(".brand-copy strong");if(brand)brand.innerHTML=esc(db.settings.workspaceName);document.title=db.settings.workspaceName;render();}
+    if(await persist("Đã lưu cài đặt")){updateBrand();render();}
   }
   function toggleTheme(){
     const dark=document.documentElement.dataset.theme!=="dark";
