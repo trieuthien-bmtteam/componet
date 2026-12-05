@@ -1,4 +1,95 @@
-import {json,originGuard,getSession,requireAdmin,validState,defaultState} from "../_lib.js";
-export async function onRequestGet(context){const session=await getSession(context);if(!session)return json({error:"Cần đăng nhập."},401);const row=await context.env.DB.prepare("SELECT state_json,version,updated_at FROM app_state WHERE id=1").first();let data=defaultState();try{if(row?.state_json)data=JSON.parse(row.state_json);}catch(e){}return json({data,version:Number(row?.version||1),updatedAt:row?.updated_at||null});}
-export async function onRequestPut(context){const {request,env}=context;const blocked=originGuard(request);if(blocked)return blocked;const session=await getSession(context);if(!session)return json({error:"Cần đăng nhập."},401);let body;try{body=await request.json();}catch(e){return json({error:"Dữ liệu không hợp lệ."},400);}if(!validState(body.data))return json({error:"Cấu trúc dữ liệu kho không hợp lệ."},400);const raw=JSON.stringify(body.data);if(raw.length>1500000)return json({error:"Dữ liệu JSON vượt giới hạn 1,5 MB. Hãy đưa file PDF/hình ảnh vào kho tài liệu riêng."},413);const expected=Number(body.version);if(!Number.isInteger(expected)||expected<1)return json({error:"Thiếu phiên bản dữ liệu. Hãy tải lại trang."},400);const updated=new Date().toISOString();const result=await env.DB.prepare("UPDATE app_state SET state_json=?,version=version+1,updated_at=? WHERE id=1 AND version=?").bind(raw,updated,expected).run();if(Number(result.meta?.changes||0)!==1){const current=await env.DB.prepare("SELECT version FROM app_state WHERE id=1").first();return json({error:"Dữ liệu vừa được cập nhật trên một thiết bị khác. Đã chặn ghi đè để tránh mất dữ liệu.",code:"CONFLICT",version:Number(current?.version||1)},409);}return json({ok:true,version:expected+1,updatedAt:updated});}
-export async function onRequestPost(context){const {request,env}=context;const blocked=originGuard(request);if(blocked)return blocked;const session=await requireAdmin(context);if(!session)return json({error:"Chỉ quản trị viên được nhập hoặc khôi phục toàn bộ dữ liệu."},403);let body;try{body=await request.json();}catch(e){return json({error:"Dữ liệu không hợp lệ."},400);}if(!validState(body.data))return json({error:"Cấu trúc dữ liệu backup không hợp lệ."},400);const raw=JSON.stringify(body.data);if(raw.length>1500000)return json({error:"Backup vượt giới hạn 1,5 MB."},413);const updated=new Date().toISOString();await env.DB.prepare("UPDATE app_state SET state_json=?,version=version+1,updated_at=? WHERE id=1").bind(raw,updated).run();return json({ok:true,updatedAt:updated});}
+import {json,originGuard,getSession,requireAdmin,hasPermission,validState,defaultState} from "../_lib.js";
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+function checkList(oldRows,newRows,createKey,editKey,deleteKey,label){
+  const before=new Map((oldRows||[]).map(x=>[x.id,x])),after=new Map((newRows||[]).map(x=>[x.id,x]));
+  for(const [id,oldItem] of before){
+    if(!after.has(id)){if(!hasPermission(currentSession,deleteKey))return "Bạn không có quyền xóa "+label+".";continue;}
+    if(!same(oldItem,after.get(id))&&!hasPermission(currentSession,editKey))return "Bạn không có quyền chỉnh sửa "+label+".";
+  }
+  for(const [id] of after)if(!before.has(id)&&!hasPermission(currentSession,createKey))return "Bạn không có quyền thêm "+label+".";
+  return "";
+}
+let currentSession=null;
+function appendOnly(oldRows,newRows,label){
+  const oldMap=new Map((oldRows||[]).map(x=>[x.id,x]));
+  const newMap=new Map((newRows||[]).map(x=>[x.id,x]));
+  for(const [id,item] of oldMap){
+    if(!newMap.has(id)||!same(item,newMap.get(id)))return {error:"Nhật ký "+label+" không được phép sửa hoặc xóa."};
+  }
+  return {rows:[...(oldRows||[]),...(newRows||[]).filter(x=>!oldMap.has(x.id))]};
+}
+function filterReadableState(data,session){
+  const out={...data};
+  if(!hasPermission(session,"viewComponents")){out.components=[];out.stock=[];}
+  if(!hasPermission(session,"viewCategories"))out.categories=[];
+  if(!hasPermission(session,"viewLocations"))out.locations=[];
+  if(!hasPermission(session,"viewProjects")){out.projects=[];out.bom=[];}
+  if(!hasPermission(session,"viewHistory"))out.adjustments=[];
+  if(!hasPermission(session,"viewSettings"))out.settings={workspaceName:"THIEN COMPONENTS",lowStockDefault:3,publicBaseUrl:""};
+  return out;
+}
+function protectMemberUpdate(oldData,nextData,session){
+  if(session.user.role==="admin")return {data:nextData};
+  const next={...nextData};
+  if(!hasPermission(session,"viewComponents")){next.components=oldData.components;next.stock=oldData.stock;}
+  else{
+    const error=checkList(oldData.components,next.components,"editComponents","editComponents","deleteComponents","linh kiện");
+    if(error)return {error};
+    const before=new Map((oldData.components||[]).map(x=>[x.id,x]));
+    for(const item of next.components||[]){
+      const old=before.get(item.id);if(!old)continue;
+      const keys=["datasheet","footprint","symbol","model3d","images"];
+      if(keys.some(k=>!same(old[k],item[k]))&&!hasPermission(session,"uploadFiles"))return {error:"Bạn không có quyền thay đổi tài liệu đính kèm của linh kiện."};
+    }
+    if(!same(oldData.stock,next.stock)&&!["adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền điều chỉnh số lượng tồn kho."};
+  }
+  if(!hasPermission(session,"viewCategories"))next.categories=oldData.categories;
+  else{const e=checkList(oldData.categories,next.categories,"manageCategories","manageCategories","deleteCategories","danh mục");if(e)return {error:e};}
+  if(!hasPermission(session,"viewLocations"))next.locations=oldData.locations;
+  else{const e=checkList(oldData.locations,next.locations,"manageLocations","manageLocations","deleteLocations","vị trí lưu trữ");if(e)return {error:e};}
+  if(!hasPermission(session,"viewProjects")){next.projects=oldData.projects;next.bom=oldData.bom;}
+  else{
+    const e=checkList(oldData.projects,next.projects,"manageProjects","manageProjects","deleteProjects","dự án");if(e)return {error:e};
+    if(!same(oldData.bom,next.bom)&&!hasPermission(session,"manageBom"))return {error:"Bạn không có quyền chỉnh sửa BOM."};
+  }
+  const log=appendOnly(oldData.adjustments,next.adjustments,"điều chỉnh");
+  if(log.error)return {error:log.error};
+  const newLogs=log.rows.length-(oldData.adjustments||[]).length;
+  if(newLogs&&!["adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền ghi lịch sử điều chỉnh."};
+  next.adjustments=log.rows;
+  if(!hasPermission(session,"viewSettings"))next.settings=oldData.settings;
+  else if(!same(oldData.settings,next.settings)&&!hasPermission(session,"manageSettings"))return {error:"Bạn không có quyền thay đổi cài đặt."};
+  return {data:next};
+}
+export async function onRequestGet(context){
+  const session=await getSession(context);if(!session)return json({error:"Cần đăng nhập."},401);
+  const row=await context.env.DB.prepare("SELECT state_json,version,updated_at FROM app_state WHERE id=1").first();
+  let data=defaultState();try{if(row?.state_json)data=JSON.parse(row.state_json);}catch(e){}
+  return json({data:filterReadableState(data,session),version:Number(row?.version||1),updatedAt:row?.updated_at||null});
+}
+export async function onRequestPut(context){
+  const {request,env}=context;const blocked=originGuard(request);if(blocked)return blocked;
+  const session=await getSession(context);if(!session)return json({error:"Cần đăng nhập."},401);
+  let body;try{body=await request.json();}catch(e){return json({error:"Dữ liệu không hợp lệ."},400);}
+  if(!validState(body.data))return json({error:"Cấu trúc dữ liệu kho không hợp lệ."},400);
+  const rawInput=JSON.stringify(body.data);if(rawInput.length>1500000)return json({error:"Dữ liệu JSON vượt giới hạn 1,5 MB. Hãy đưa file PDF/hình ảnh vào kho tài liệu riêng."},413);
+  const expected=Number(body.version);if(!Number.isInteger(expected)||expected<1)return json({error:"Thiếu phiên bản dữ liệu. Hãy tải lại trang."},400);
+  const current=await env.DB.prepare("SELECT state_json,version FROM app_state WHERE id=1").first();
+  let oldData=defaultState();try{if(current?.state_json)oldData=JSON.parse(current.state_json);}catch(e){}
+  const guarded=protectMemberUpdate(oldData,body.data,session);if(guarded.error)return json({error:guarded.error},403);
+  const raw=JSON.stringify(guarded.data);
+  const updated=new Date().toISOString();
+  const result=await env.DB.prepare("UPDATE app_state SET state_json=?,version=version+1,updated_at=? WHERE id=1 AND version=?").bind(raw,updated,expected).run();
+  if(Number(result.meta?.changes||0)!==1){const latest=await env.DB.prepare("SELECT version FROM app_state WHERE id=1").first();return json({error:"Dữ liệu vừa được cập nhật trên một thiết bị khác. Đã chặn ghi đè để tránh mất dữ liệu.",code:"CONFLICT",version:Number(latest?.version||1)},409);}
+  return json({ok:true,version:expected+1,updatedAt:updated});
+}
+export async function onRequestPost(context){
+  const {request,env}=context;const blocked=originGuard(request);if(blocked)return blocked;
+  const session=await requireAdmin(context);if(!session)return json({error:"Chỉ quản trị viên được nhập hoặc khôi phục toàn bộ dữ liệu."},403);
+  let body;try{body=await request.json();}catch(e){return json({error:"Dữ liệu không hợp lệ."},400);}
+  if(!validState(body.data))return json({error:"Cấu trúc dữ liệu backup không hợp lệ."},400);
+  const raw=JSON.stringify(body.data);if(raw.length>1500000)return json({error:"Backup vượt giới hạn 1,5 MB."},413);
+  const updated=new Date().toISOString();
+  await context.env.DB.prepare("UPDATE app_state SET state_json=?,version=version+1,updated_at=? WHERE id=1").bind(raw,updated).run();
+  return json({ok:true,updatedAt:updated});
+}
