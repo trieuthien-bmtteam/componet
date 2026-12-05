@@ -1,0 +1,18 @@
+{
+  "name": "Thien Components V3",
+  "short_name": "Thien Parts",
+  "description": "Quản lý kho linh kiện có xác thực tài khoản",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fc",
+  "theme_color": "#4567e8",
+  "icons": [
+    {
+      "src": "assets/icons/app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

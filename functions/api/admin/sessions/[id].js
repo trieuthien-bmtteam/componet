@@ -1,0 +1,2 @@
+import {json,originGuard,requireAdmin} from "../../../_lib.js";
+export async function onRequestDelete(context){const {request,env,params}=context;const blocked=originGuard(request);if(blocked)return blocked;const s=await requireAdmin(context);if(!s)return json({error:"Không có quyền."},403);if(params.id===s.id)return json({error:"Không thể thu hồi phiên đang dùng. Hãy đăng xuất nếu muốn kết thúc phiên này."},409);await env.DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL").bind(new Date().toISOString(),params.id).run();return json({ok:true});}

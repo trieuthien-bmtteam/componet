@@ -1,0 +1,9 @@
+Cloudflare Pages setup (GUI):
+- Framework preset: None
+- Build command: (blank)
+- Build output directory: .
+- Root directory: /
+- D1 binding variable: DB
+- R2 binding variable: FILES
+- Secret: BOOTSTRAP_SECRET
+- Apply schema.sql to the D1 database before first deployment/login.

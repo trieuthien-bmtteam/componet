@@ -1,0 +1,2 @@
+import {json,originGuard,getCookie,COOKIE_NAME,sha256,clearCookie} from "../../_lib.js";
+export async function onRequestPost({request,env}){const blocked=originGuard(request);if(blocked)return blocked;const token=getCookie(request.headers.get("Cookie"),COOKIE_NAME);if(token){const hash=await sha256(token);await env.DB.prepare("UPDATE sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL").bind(new Date().toISOString(),hash).run();}return json({ok:true},200,{"Set-Cookie":clearCookie()});}

@@ -1,0 +1,104 @@
+# THIEN COMPONENTS V3 — Authenticated Engineering Inventory
+
+## Kiến trúc V3
+
+- Repository GitHub Public: chỉ chứa mã nguồn HTML/CSS/JavaScript, Cloudflare Pages Functions và schema triển khai.
+- Cloudflare D1: lưu dữ liệu kho dạng JSON, tài khoản, phiên đăng nhập và phiên bản dữ liệu.
+- Cloudflare R2: lưu datasheet PDF, hình ảnh, footprint, symbol và 3D model. Bucket không bật public access; mọi file được đọc qua API có xác thực.
+- Cloudflare Pages Functions: API đăng nhập, quản lý tài khoản, đọc/ghi dữ liệu và tải file.
+- Không dùng Supabase, Firebase hoặc GitHub token trong mã nguồn.
+
+**Không đưa `data/`, `documents/`, file backup, tài khoản hoặc datasheet riêng tư vào repository Public.** Repository cũ từng chứa dữ liệu trong lịch sử commit nên không nên chỉ đổi Visibility của repository cũ sang Public. Hãy tạo một repository Public mới sạch, chỉ upload nội dung của gói V3 này. Giữ repository cũ Private làm nguồn sao lưu trong giai đoạn chuyển đổi.
+
+## 1. Tạo Cloudflare Pages từ GitHub
+
+1. Tạo repository GitHub Public mới, ví dụ `components-web`.
+2. Upload các file trong thư mục `thien-components-v3` lên root repository. Không upload dữ liệu cá nhân từ repository cũ.
+3. Đăng nhập Cloudflare Dashboard → Workers & Pages → Create application → Pages → Connect to Git.
+4. Chọn repository Public vừa tạo.
+5. Build command: để trống. Build output directory: `.` (dấu chấm).
+6. Deploy project.
+
+Cloudflare Pages Functions tự nhận các route trong thư mục `/functions` khi deploy bằng Git integration.
+
+## 2. Tạo D1 database
+
+1. Cloudflare Dashboard → Storage & databases → D1 SQL Database → Create database.
+2. Đặt tên `thien-components-db`.
+3. Mở database → Console.
+4. Mở file `schema.sql` trong gói này, copy toàn bộ SQL và dán vào Console → Execute.
+5. Kiểm tra đã có các bảng `users`, `sessions`, `app_state`, `login_attempts`.
+
+## 3. Tạo R2 bucket
+
+1. Cloudflare Dashboard → R2 Object Storage → Create bucket.
+2. Đặt tên `thien-components-files`.
+3. Không bật public bucket / public development URL.
+4. Không tạo public domain cho bucket.
+
+## 4. Gắn binding cho Pages
+
+Vào Workers & Pages → chọn Pages project → Settings → Functions → Bindings.
+
+- Add D1 database binding: Variable name `DB`, chọn `thien-components-db`.
+- Add R2 bucket binding: Variable name `FILES`, chọn `thien-components-files`.
+- Save changes và redeploy project.
+
+## 5. Tạo mã khởi tạo admin
+
+1. Tạo một chuỗi ngẫu nhiên dài tối thiểu 32 ký tự, ví dụ dùng password manager.
+2. Cloudflare Pages project → Settings → Variables and Secrets → Add → Secret.
+3. Name: `BOOTSTRAP_SECRET`; Value: chuỗi bí mật vừa tạo; Environment: Production.
+4. Save và redeploy.
+5. Mở website từ máy chính. Màn hình sẽ yêu cầu mã khởi tạo một lần.
+6. Nhập `BOOTSTRAP_SECRET`, tạo username và password admin. Mã khởi tạo bị vô hiệu hóa tự động sau khi admin đầu tiên được tạo.
+7. Không gửi mã khởi tạo hoặc mật khẩu admin cho người khác.
+
+## 6. Tạo tài khoản cho thiết bị khác
+
+1. Đăng nhập bằng admin trên máy chính.
+2. Mở mục **Tài khoản & thiết bị**.
+3. Tạo username, password ban đầu và chọn quyền Thành viên hoặc Quản trị viên.
+4. Gửi thông tin đăng nhập riêng cho người được cấp quyền.
+5. Người dùng đăng nhập trên điện thoại / máy tính khác và bật **Giữ đăng nhập**.
+6. Phiên đăng nhập được lưu bằng cookie `HttpOnly; Secure; SameSite=Strict`, tối đa 30 ngày. Admin có thể khóa tài khoản, đặt lại mật khẩu hoặc thu hồi phiên trên từng thiết bị.
+
+Mọi người dùng đã đăng nhập có thể thao tác kho. Chỉ admin được tạo/quản lý tài khoản và nhập backup toàn bộ.
+
+## 7. Chuyển dữ liệu V2 hiện có sang V3
+
+### 7.1 Xuất JSON backup
+
+1. Mở website V2.2 hiện tại trên máy chính.
+2. Kết nối repository local đang chứa dữ liệu thật.
+3. Vào Dữ liệu & đồng bộ → Tải bản sao lưu JSON.
+4. Giữ file backup ở máy chính; không commit file này lên repository Public.
+
+### 7.2 Nhập vào V3
+
+1. Mở website V3 và tạo admin đầu tiên.
+2. Vào Dữ liệu & đồng bộ → Nhập backup V2.
+3. Chọn file backup JSON vừa xuất.
+4. Kiểm tra tổng số linh kiện, số lượng, danh mục, vị trí, dự án và lịch sử.
+
+### 7.3 Chuyển file kỹ thuật
+
+1. Sau khi nhập JSON, vào Dữ liệu & đồng bộ → Chuyển tài liệu từ repository cũ.
+2. Chọn thư mục repository V2 cũ (thư mục có `index.html` và `documents/`).
+3. Ứng dụng tìm các đường dẫn `documents/...` đang được linh kiện tham chiếu, upload file lên R2 và thay đường dẫn thành `r2:...`.
+4. Kiểm tra mở datasheet, ảnh, footprint và 3D model trong Engineering Library.
+5. Chỉ sau khi kiểm tra thành công mới loại `data/` và `documents/` khỏi repository public mới. Không xóa repository cũ trong giai đoạn đối chiếu.
+
+## 8. Xóa linh kiện đã lưu trữ
+
+V3 không còn thao tác lưu trữ hàng loạt. Các linh kiện có cờ `archived` từ V2 vẫn hiển thị trong Kho linh kiện, có nhãn **Đã lưu trữ** và có thể lọc bằng trạng thái. Mỗi dòng có nút xóa; chọn nhiều dòng có thể xóa hàng loạt. Khi xóa, tồn kho và BOM được gỡ, lịch sử điều chỉnh vẫn giữ tên/mã cũ để tra cứu.
+
+## 9. Bảo mật và giới hạn
+
+- Mật khẩu được băm PBKDF2-SHA-256 với salt riêng; không lưu mật khẩu thô.
+- Cookie phiên `HttpOnly`, `Secure`, `SameSite=Strict`; thời hạn ghi nhớ tối đa 30 ngày.
+- Login giới hạn số lần thử sai; API kiểm tra cùng nguồn; API dữ liệu và file không được service worker cache.
+- D1 dùng optimistic version để chặn hai thiết bị ghi đè dữ liệu mới hơn. Khi xung đột, app tải bản mới nhất và yêu cầu người dùng thực hiện lại thao tác.
+- Dữ liệu kho lưu trong D1, file kỹ thuật lưu trong R2; chúng không tự đồng bộ lên GitHub. Backup JSON chứa dữ liệu và đường dẫn R2, không nhúng nội dung PDF/hình ảnh. Cần giữ R2 và backup JSON riêng định kỳ.
+- Nếu repository cũ từng chứa dữ liệu và sau này chuyển Public, các file đã xóa có thể vẫn tồn tại trong lịch sử commit. Tạo repository Public mới sạch là phương án an toàn hơn.
+- Gói này đã tạo mã nguồn và schema; cần tạo D1/R2, bindings và secret trong Cloudflare Dashboard trước khi đăng nhập hoạt động.

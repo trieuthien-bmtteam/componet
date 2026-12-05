@@ -1,0 +1,22 @@
+# Never commit inventory data, private documents, exports or local secrets
+data/
+documents/
+*.backup.json
+thien-components-backup-*.json
+.env
+.dev.vars
+.wrangler/
+
+# BMT Manager managed ignore
+Thumbs.db
+Desktop.ini
+*.tmp
+*.lck
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+**/__pycache__/

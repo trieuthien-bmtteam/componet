@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f7fc">
+  <meta name="description" content="Thien Components - quản lý kho linh kiện điện tử cá nhân và thư viện kỹ thuật.">
+  <title>Thien Components V3</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/app.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/css/tabler.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<div id="authRoot" aria-live="polite"></div>
+<div class="app-shell" id="appShell" style="display:none">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i class="ti ti-circuit-battery"></i></div>
+      <div class="brand-copy"><strong>THIEN<span>COMPONENTS</span></strong><small>ENGINEERING INVENTORY</small></div>
+      <button class="icon-button mobile-close" id="closeSidebar"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="nav-list">
+      <button class="nav-link active" data-page="dashboard"><i class="ti ti-layout-dashboard"></i><span>Tổng quan</span></button>
+      <button class="nav-link" data-page="components"><i class="ti ti-cpu"></i><span>Kho linh kiện</span><span class="nav-count" id="navCount">0</span></button>
+      <button class="nav-link" data-page="categories"><i class="ti ti-category-2"></i><span>Danh mục</span></button>
+      <button class="nav-link" data-page="locations"><i class="ti ti-map-pin"></i><span>Vị trí lưu trữ</span></button>
+      <button class="nav-link" data-page="projects"><i class="ti ti-folders"></i><span>Dự án & BOM</span></button>
+      <button class="nav-link" data-page="library"><i class="ti ti-library"></i><span>Engineering Library</span></button>
+    </nav>
+    <div class="workspace-label section-gap">INVENTORY CONTROL</div>
+    <nav class="nav-list">
+      <button class="nav-link" data-page="count"><i class="ti ti-clipboard-check"></i><span>Kiểm kê</span></button>
+      <button class="nav-link" data-page="history"><i class="ti ti-history"></i><span>Lịch sử điều chỉnh</span></button>
+      <button class="nav-link" data-page="data"><i class="ti ti-database-export"></i><span>Dữ liệu & đồng bộ</span></button>
+      <button class="nav-link" data-page="users" id="navUsers" hidden><i class="ti ti-users"></i><span>Tài khoản & thiết bị</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sync-card">
+        <div class="sync-icon"><i class="ti ti-device-floppy"></i></div>
+        <div class="sync-copy"><strong id="storageMode">Chưa kết nối</strong><span id="storageSub">Chọn repository local</span></div>
+        <span class="status-dot" id="storageDot"></span>
+      </div>
+      <button class="nav-link" data-page="settings"><i class="ti ti-settings"></i><span>Cài đặt</span></button>
+      <div class="profile"><div class="avatar" id="profileAvatar">T</div><div class="profile-copy"><strong id="profileName">Workspace cá nhân</strong><span id="profileRole">Cloud workspace · V3</span></div></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-button menu-toggle" id="openSidebar"><i class="ti ti-menu-2"></i></button>
+        <div class="breadcrumb"><span>Workspace</span><i class="ti ti-chevron-right"></i><strong id="breadcrumbCurrent">Tổng quan</strong></div>
+      </div>
+      <div class="topbar-actions">
+        <label class="global-search"><i class="ti ti-search"></i><input id="globalSearch" placeholder="Tìm tên, mã, MPN, thông số..."><kbd>⌘ K</kbd></label>
+        <button class="icon-button" id="refreshData" title="Tải lại dữ liệu"><i class="ti ti-refresh"></i></button>
+        <button class="icon-button" id="themeToggle" title="Đổi giao diện"><i class="ti ti-moon"></i></button>
+        <button class="icon-button" id="helpButton" title="Hướng dẫn"><i class="ti ti-help-circle"></i></button>
+        <button class="icon-button" id="logoutButton" title="Đăng xuất"><i class="ti ti-logout"></i></button>
+        <div class="top-avatar">T</div>
+      </div>
+    </header>
+    <main class="content" id="mainContent"></main>
+    <footer class="footer"><span>THIEN COMPONENTS <b>·</b> Engineering Inventory</span><span>V3 <b>·</b> Authenticated Cloud</span></footer>
+  </div>
+</div>
+<div class="sidebar-scrim" id="sidebarScrim"></div>
+<div id="modalRoot"></div>
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/storage.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

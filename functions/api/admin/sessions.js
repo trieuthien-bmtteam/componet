@@ -1,0 +1,2 @@
+import {json,requireAdmin} from "../../_lib.js";
+export async function onRequestGet(context){const s=await requireAdmin(context);if(!s)return json({error:"Không có quyền."},403);const rows=await context.env.DB.prepare("SELECT s.id,s.device_name,s.created_at,s.last_seen_at,s.expires_at,u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.revoked_at IS NULL AND s.expires_at>? ORDER BY s.last_seen_at DESC").bind(new Date().toISOString()).all();return json({sessions:(rows.results||[]).map(x=>({...x,current:x.id===s.id}))});}
