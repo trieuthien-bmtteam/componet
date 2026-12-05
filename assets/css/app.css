@@ -150,3 +150,31 @@ body{zoom:var(--ui-zoom,1)}
 .client-welcome{display:flex;align-items:center;gap:13px;padding:17px;margin-bottom:18px;border-radius:14px;background:linear-gradient(110deg,var(--primarySoft),var(--surface));border:1px solid var(--line)}.client-welcome>i{font-size:25px;color:var(--primary)}.client-welcome div{display:flex;flex-direction:column;gap:4px}.client-welcome strong{font-size:12px}.client-welcome span{font-size:10px;color:var(--muted)}
 .project-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(max-width:640px){.project-v4-grid{grid-template-columns:1fr}.project-v4-toolbar{align-items:flex-start;flex-direction:column}.project-access-grid{grid-template-columns:1fr}.project-v4-actions .btn{flex:1;justify-content:center}}
+
+
+/* Engineering Hub portfolio dashboard */
+@keyframes hub-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hub-progress{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
+.hub-project-section{margin:22px 0 26px;animation:hub-enter .45s ease both}
+.hub-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 13px}
+.hub-section-heading h2{font-size:18px;letter-spacing:-.035em;margin:2px 0 4px}
+.hub-section-heading p{font-size:10px;color:var(--muted);margin:0}
+.hub-project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:13px}
+.hub-project-card{padding:16px;border-radius:15px;min-width:0;animation:hub-enter .5s ease both;transition:transform .22s,border-color .22s,box-shadow .22s}
+.hub-project-card:nth-child(2){animation-delay:.07s}.hub-project-card:nth-child(3){animation-delay:.14s}
+.hub-project-card:hover,.project-v4-card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--primary) 35%,var(--line));box-shadow:var(--shadow)}
+.hub-project-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.hub-project-card h3{font-size:14px;letter-spacing:-.025em;margin:0 0 6px}
+.hub-project-card>p{font-size:10px;line-height:1.65;color:var(--muted);min-height:34px;margin:0}
+.hub-project-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
+.hub-project-card-foot>span{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--muted)}
+.project-v4-card,.hub-project-card{animation:hub-enter .48s cubic-bezier(.2,.7,.2,1) both}
+.project-v4-card:nth-child(2){animation-delay:.06s}.project-v4-card:nth-child(3){animation-delay:.12s}.project-v4-card:nth-child(4){animation-delay:.18s}.project-v4-card:nth-child(5){animation-delay:.24s}
+.project-progress-track span{transform-origin:left;animation:hub-progress .85s cubic-bezier(.2,.7,.2,1) both}
+.link-storage-note{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--muted);font-size:9px;line-height:1.6}
+.link-storage-note i{font-size:16px;color:var(--primary);flex:none}
+.link-security-note{margin-top:14px;padding:14px}
+.link-security-note .sync-panel{align-items:flex-start}
+.link-security-note .sync-panel p{line-height:1.7}
+@media(max-width:640px){.hub-section-heading{align-items:flex-start;flex-direction:column}.hub-section-heading>.btn{width:100%;justify-content:center}.hub-project-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.hub-project-section,.hub-project-card,.project-v4-card,.project-progress-track span{animation:none!important;transition:none!important}}
