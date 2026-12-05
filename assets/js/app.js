@@ -92,7 +92,11 @@
     const navUsers=$("#navUsers");if(navUsers)navUsers.hidden=currentUser?.role!=="admin";
     if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · Toàn quyền":isClient()?"Khách hàng · Dự án được chia sẻ":"Thành viên · Phân quyền riêng";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
     $("#navCount").textContent=activeComponents().length;
-    $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
+    const workspaceName=String(db?.settings?.workspaceName||"THIÊN ENGINEERING HUB").trim()||"THIÊN ENGINEERING HUB";
+    const brand=$("#brandName");if(brand)brand.textContent=workspaceName;
+    const footer=$("#footerBrand");if(footer)footer.innerHTML=esc(workspaceName)+" <b>·</b> Project Workspace";
+    document.title=workspaceName;
+    $(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
   }
   function toast(title,message="",type="success"){
     const el=document.createElement("div");el.className="toast";
@@ -258,17 +262,17 @@
   }
   function renderData(){
     const admin=currentUser?.role==="admin";
-    return `${header("DATA & SECURITY","Dữ liệu & bảo mật","Dữ liệu kho được lưu trong Cloudflare D1; datasheet, hình ảnh và file kỹ thuật lưu trong R2. Repository chỉ chứa mã nguồn.",btn("Tải lại dữ liệu","ti-refresh","refresh-data"))}
-      <div class="stats-grid">${stat("Nguồn dữ liệu","D1","Cơ sở dữ liệu riêng","ti-database","blue")}${stat("Tài liệu","R2","Bucket không public","ti-cloud-lock","green")}${stat("Tài khoản",currentUser?.role==="admin"?fmt(adminData.users.length):"—","Quản lý bởi admin","ti-users","purple")}${stat("Phiên đăng nhập","30 ngày","Có thể thu hồi từ admin","ti-device-mobile","cyan")}</div>
+    return `${header("DATA & SECURITY","Dữ liệu & bảo mật","D1 lưu dữ liệu tài khoản, dự án và URL liên kết. File thực tế nằm tại GitHub hoặc dịch vụ lưu trữ bên ngoài.",btn("Tải lại dữ liệu","ti-refresh","refresh-data"))}
+      <div class="stats-grid">${stat("Cơ sở dữ liệu","D1","Lưu thông tin và URL","ti-database","blue")}${stat("Tệp kỹ thuật","External links","GitHub / HTTPS","ti-link","green")}${stat("Tài khoản",currentUser?.role==="admin"?fmt(adminData.users.length):"—","Quản lý bởi Admin","ti-users","purple")}${stat("Phiên đăng nhập","30 ngày","Có thể thu hồi","ti-device-mobile","cyan")}</div>
       <div class="settings-grid">
-        <div class="card settings-card"><div class="stat-icon green" style="margin-bottom:12px">${icon("ti-shield-check")}</div><h3>Kho dữ liệu riêng tư</h3><p>JSON không còn được tải trực tiếp từ repository. Mọi yêu cầu đọc/ghi dữ liệu phải có phiên đăng nhập hợp lệ.</p><span class="tag tag-green">Authenticated API</span></div>
-        <div class="card settings-card"><div class="stat-icon blue" style="margin-bottom:12px">${icon("ti-file-type-json")}</div><h3>Sao lưu dữ liệu</h3><p>Tải bản backup JSON để lưu riêng trên máy chính. File backup không tự đưa lên repository.</p><button class="btn" data-action="backup">${icon("ti-download")} Tải bản sao lưu JSON</button></div>
-        ${admin?`<div class="card settings-card"><div class="stat-icon purple" style="margin-bottom:12px">${icon("ti-upload")}</div><h3>Nhập backup V2</h3><p>Nhập file backup được xuất từ website V2. Dữ liệu hiện tại sẽ được thay thế.</p><button class="btn" data-action="restore">${icon("ti-upload")} Chọn file backup</button></div>
-        <div class="card settings-card"><div class="stat-icon cyan" style="margin-bottom:12px">${icon("ti-cloud-upload")}</div><h3>Chuyển tài liệu từ repository cũ</h3><p>Chọn thư mục repository cũ. Website sẽ tải các file đang được linh kiện tham chiếu lên kho R2 riêng và cập nhật đường dẫn.</p><button class="btn" data-action="migrate-legacy-files">${icon("ti-folder-symlink")} Chuyển tài liệu cũ</button></div>`:""}
+        <div class="card settings-card"><div class="stat-icon green" style="margin-bottom:12px">${icon("ti-shield-check")}</div><h3>Dữ liệu workspace</h3><p>Cloudflare D1 chỉ lưu dữ liệu mô tả, quyền truy cập và URL. Website không tải nội dung PDF, STEP, hình ảnh hoặc BOM lên database.</p><span class="tag tag-green">URL-based storage</span></div>
+        <div class="card settings-card"><div class="stat-icon blue" style="margin-bottom:12px">${icon("ti-brand-github")}</div><h3>GitHub / liên kết ngoài</h3><p>Dán URL GitHub vào Datasheet, Symbol, 3D Model hoặc hồ sơ dự án. Nội dung file vẫn được quản lý tại nơi lưu trữ gốc.</p><span class="tag tag-blue">No file upload</span></div>
+        <div class="card settings-card"><div class="stat-icon cyan" style="margin-bottom:12px">${icon("ti-file-type-json")}</div><h3>Sao lưu dữ liệu</h3><p>Backup chỉ chứa dữ liệu workspace và URL tham chiếu, không chứa nội dung file được liên kết.</p><button class="btn" data-action="backup">${icon("ti-download")} Tải bản sao lưu JSON</button></div>
+        ${admin?`<div class="card settings-card"><div class="stat-icon purple" style="margin-bottom:12px">${icon("ti-upload")}</div><h3>Nhập backup cũ</h3><p>Nhập file JSON đã xuất từ phiên bản trước. Dữ liệu hiện tại sẽ được thay thế.</p><button class="btn" data-action="restore">${icon("ti-upload")} Chọn file backup</button></div>`:""}
       </div>
-      <div class="card" style="padding:15px;margin-top:13px"><div class="sync-panel"><i class="ti ti-info-circle"></i><div><strong>Quy tắc bảo mật</strong><p>Repository Public chỉ chứa HTML, CSS, JavaScript và cấu hình triển khai. Không đặt JSON kho, PDF, hình ảnh riêng tư, mật khẩu, token hoặc dữ liệu tài khoản trong repository. Dữ liệu được bảo vệ bằng đăng nhập và API phía máy chủ.</p></div></div></div>`;
+      <div class="card link-security-note"><div class="sync-panel"><i class="ti ti-shield-lock"></i><div><strong>Hiểu đúng quyền riêng tư của link</strong><p>Link được đánh dấu “Chia sẻ khách” chỉ hiện với tài khoản đã được cấp đúng dự án. Tuy nhiên, website không cấp quyền GitHub thay cho bạn: file trong repository Private vẫn yêu cầu người xem có quyền GitHub; link từ repository Public có thể được bất kỳ ai mở nếu họ có URL.</p></div></div></div>`;
   }
-  function renderSettings(){
+    function renderSettings(){
     return `${header("PREFERENCES","Cài đặt","Đổi tên website, cấu hình workspace và giao diện.",writable()&&can("manageSettings")?btn("Lưu cài đặt","ti-device-floppy","save-settings",true):"")}
       <div class="settings-grid">
         <div class="card settings-card"><h3>Workspace</h3><p>Tên không gian quản lý.</p><div class="field"><label>Tên website / workspace</label><input id="workspaceName" value="${esc(db.settings.workspaceName||"THIÊN ENGINEERING HUB")}" placeholder="THIÊN ENGINEERING HUB"><span class="helper">Tên này hiển thị ở logo, tiêu đề tab và khu vực đăng nhập.</span></div></div>
@@ -788,7 +792,7 @@
     db.settings.workspaceName=$("#workspaceName").value.trim()||"THIÊN ENGINEERING HUB";
     db.settings.lowStockDefault=Math.max(0,Number($("#lowStockDefault").value||0));
     db.settings.publicBaseUrl=$("#publicBaseUrl").value.trim();
-    if(await persist("Đã lưu cài đặt")){const brand=$(".brand-copy strong");if(brand)brand.innerHTML=esc(db.settings.workspaceName);document.title=db.settings.workspaceName;render();}
+    if(await persist("Đã lưu cài đặt")){updateModeUI();render();}
   }
   function toggleTheme(){
     const dark=document.documentElement.dataset.theme!=="dark";
@@ -989,7 +993,7 @@
       if(currentUser?.role==="admin")loadAdminData();
       if(params.get("component")){const c=component(params.get("component"));if(c)setTimeout(()=>viewComponent(c.id),250);}
       if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./service-worker.js").catch(()=>{});}
-    }catch(e){db={components:[],stock:[],categories:[],locations:[],projects:[],bom:[],adjustments:[],settings:{workspaceName:"THIEN COMPONENTS",lowStockDefault:3,publicBaseUrl:""}};mode="locked";toast("Không tải được dữ liệu",e.message,"error");}
+    }catch(e){db={components:[],stock:[],categories:[],locations:[],projects:[],bom:[],adjustments:[],settings:{workspaceName:"THIÊN ENGINEERING HUB",lowStockDefault:3,publicBaseUrl:""}};mode="locked";toast("Không tải được dữ liệu",e.message,"error");}
   }
   async function boot(){const state=await ThienAuth.init();if(state.authenticated){currentUser=state.user;await bootWorkspace();}}
   window.addEventListener("thien-authenticated",async e=>{currentUser=e.detail.user;await bootWorkspace();});
