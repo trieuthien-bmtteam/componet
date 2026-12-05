@@ -64,8 +64,16 @@ function protectMemberUpdate(oldData,nextData,session){
   }
   let log;if(!hasPermission(session,"viewHistory")){const oldIds=new Set((oldData.adjustments||[]).map(x=>x.id));log={rows:[...(oldData.adjustments||[]),...(next.adjustments||[]).filter(x=>!oldIds.has(x.id))]};}else log=appendOnly(oldData.adjustments,next.adjustments,"điều chỉnh");
   if(log.error)return {error:log.error};
-  const newLogs=log.rows.length-(oldData.adjustments||[]).length;
-  if(newLogs&&!["adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền ghi lịch sử điều chỉnh."};
+  const oldLogs=oldData.adjustments||[],newRows=log.rows.filter(x=>!oldLogs.some(o=>o.id===x.id));
+  const stockChanged=!same(oldData.stock,next.stock);
+  if(newRows.length&&![ "adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền ghi lịch sử điều chỉnh."};
+  if(stockChanged&&!newRows.length)return {error:"Mọi thay đổi tồn kho phải có bản ghi lịch sử điều chỉnh."};
+  if(!stockChanged&&newRows.length)return {error:"Không thể thêm lịch sử điều chỉnh nếu không có thay đổi tồn kho."};
+  if(stockChanged&&!hasPermission(session,"adjustStock")){
+    const countOnly=hasPermission(session,"performCount")&&newRows.every(x=>x.reason==="Kiểm kê thực tế"||x.note==="Cập nhật từ phiếu kiểm kê hàng loạt");
+    const bomOnly=hasPermission(session,"consumeBom")&&newRows.every(x=>x.reason==="Sử dụng cho dự án"&&!!x.projectId);
+    if(!countOnly&&!bomOnly)return {error:"Quyền hiện tại chỉ cho phép điều chỉnh thông qua kiểm kê hoặc sử dụng BOM."};
+  }
   next.adjustments=log.rows;
   if(!hasPermission(session,"viewSettings"))next.settings=oldData.settings;
   else if(!same(oldData.settings,next.settings)&&!hasPermission(session,"manageSettings"))return {error:"Bạn không có quyền thay đổi cài đặt."};
