@@ -205,3 +205,35 @@ V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspa
 - API dữ liệu bảo toàn các trường Portfolio khi thành viên cập nhật dữ liệu khác; chỉ Admin được thay đổi hồ sơ công khai.
 - Chuyển trang workspace dùng Web Animations API, không ép reflow bằng offsetWidth; thời gian chuyển cảnh khoảng 190 ms và tôn trọng prefers-reduced-motion.
 - Service worker cache được nâng lên V8 để trình duyệt tải đúng CSS/JS mới.
+
+
+## 17. V9 — AI Component Import
+
+### Chức năng
+
+- Chỉ Admin được mở **Kho linh kiện → Nhập bằng AI**.
+- Đầu vào: URL HTTPS của trang sản phẩm, PDF/ảnh hóa đơn (PDF/JPG/PNG/WebP), hoặc văn bản được dán trực tiếp.
+- Với hóa đơn PDF/ảnh, PDF.js trích xuất lớp văn bản; nếu là ảnh scan thì Tesseract.js OCR ngay trên trình duyệt (tiếng Anh + tiếng Việt). Hai thư viện này chỉ được tải khi Admin mở tính năng nhập, không làm chậm lần tải website bình thường. File gốc không được gửi lên API và không tự lưu.
+- Cloudflare Pages Function `/api/import/analyze` dùng Workers AI để trích xuất nhiều dòng linh kiện theo JSON Schema. AI không được tự tạo thông số, MPN, số lượng hay giá khi nguồn không có bằng chứng.
+- Với MPN nhận diện được, hệ thống tìm ứng viên datasheet PDF trên trang sản phẩm hoặc kết quả web. URL chỉ được điền vào bản nháp nếu có link thực tế; các ứng viên đều hiển thị để Admin kiểm tra.
+- Màn hình review cho phép sửa tên, mã nội bộ, MPN, danh mục, package, số lượng, đơn giá, nhà cung cấp, hóa đơn, vị trí kho, datasheet và thông số.
+- Phát hiện MPN trùng. Admin có thể tạo mới, cộng số lượng vào linh kiện hiện có hoặc bỏ qua từng dòng.
+- Nút **CONFIRM** ghi toàn bộ các dòng trong một lần lưu D1 và tạo nhật ký nhập kho. Không có dữ liệu kho nào được ghi trong bước phân tích.
+
+### Bật Workers AI cho Cloudflare Pages
+
+1. Cloudflare Dashboard → **Workers & Pages** → chọn Pages project đang chạy website.
+2. **Settings → Bindings → Add → Workers AI**.
+3. Đặt **Variable name** chính xác là `AI`, lưu binding.
+4. Redeploy Pages project.
+5. Đăng nhập Admin → Kho linh kiện → **Nhập bằng AI** để thử.
+
+Workers AI binding dùng trực tiếp trong Pages Functions qua `context.env.AI.run()`; không cần đưa API key vào mã nguồn. Theo tài liệu Cloudflare, Workers AI có hạn mức miễn phí 10.000 Neurons/ngày; mức vượt hạn mức và chi phí cụ thể phụ thuộc gói/tài khoản và model. Theo dõi mức dùng trong Workers AI Dashboard. Xem: https://developers.cloudflare.com/pages/functions/bindings/ và https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+### Giới hạn cần biết
+
+- Trang sản phẩm phải truy cập công khai bằng HTTPS. Một số website chặn máy chủ tự động hoặc dựng nội dung hoàn toàn bằng JavaScript có thể không đọc được; khi đó hãy tải hóa đơn PDF/ảnh hoặc dán nội dung.
+- Hóa đơn scan cần ảnh rõ, đủ sáng; OCR có thể đọc nhầm ký tự. Các trường thiếu sẽ để trống và cần Admin nhập.
+- Datasheet là link ứng viên, không phải chứng nhận nội dung PDF. Admin cần mở kiểm tra đúng MPN/revision trước khi xác nhận.
+- Link tài liệu được lưu theo cơ chế URL-only hiện tại; website không tự tải PDF datasheet vào D1. File riêng tư vẫn cần quyền truy cập từ nhà cung cấp lưu trữ.
+- Mỗi lần phân tích tối đa 25 dòng; PDF đọc tối đa 8 trang; file đầu vào tối đa 20 MB.
