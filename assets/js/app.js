@@ -595,7 +595,7 @@
   }
   async function confirmAiImport(){
     if(currentUser?.role!=="admin"||!requireWrite()){toast("Không đủ quyền","Chỉ Admin được nhập dữ liệu bằng AI.","error");return;}
-    const rows=$("#aiImportReview [data-ai-row]");
+    const rows=$$("#aiImportReview [data-ai-row]");
     if(!rows.length){toast("Không có dữ liệu để nhập","Hãy phân tích lại nguồn sản phẩm hoặc hóa đơn.","error");return;}
     const supplier=$("#aiImportSupplier")?.value.trim()||"",invoiceNumber=$("#aiImportInvoiceNumber")?.value.trim()||"",invoiceDate=$("#aiImportInvoiceDate")?.value.trim()||"",defaultCurrency=$("#aiImportCurrency")?.value.trim()||"VND";
     const operations=[],codes=new Set(db.components.map(x=>String(x.code||"").toLowerCase()));
