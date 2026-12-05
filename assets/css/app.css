@@ -425,3 +425,29 @@ button,input,select,textarea{font-size:inherit}
   .inventory-table-card .row-action,.grid-view .component-card,
   .page-heading .heading-actions .btn{transition:none!important}
 }
+
+/* Hybrid personal-brand + engineering hero */
+.portfolio-hero-extras{margin-top:24px;display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap}
+.portfolio-hero-skills{display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:490px}
+.portfolio-hero-extra-label{width:100%;font-size:9px;font-weight:800;letter-spacing:.16em;color:#8497b6;margin-bottom:2px}
+.portfolio-hero-skill{padding:6px 9px;border:1px solid #8296ff30;border-radius:7px;background:#8296ff12;color:#c1ccff;font-size:10px;font-weight:700}
+.portfolio-hero-metrics{display:flex;gap:10px}
+.portfolio-hero-metrics>div{min-width:100px;padding:10px 12px;border-left:1px solid #ffffff25;display:flex;flex-direction:column;gap:3px}
+.portfolio-hero-metrics strong{font-size:22px;line-height:1;color:#f1f4ff}
+.portfolio-hero-metrics span{font-size:9px;color:#98a9c4}
+.portfolio-profile-float{position:absolute;left:0;bottom:12px;display:flex;align-items:center;gap:10px;padding:10px 13px;border:1px solid #a3b5ff35;border-radius:13px;background:#111d30df;backdrop-filter:blur(14px);box-shadow:0 14px 40px #0005;max-width:250px}
+.portfolio-profile-mark{width:35px;height:35px;flex:0 0 35px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#8296ff,#4e66dc);color:#10182a;font-size:17px;font-weight:900}
+.portfolio-profile-float>span:last-child{min-width:0;display:flex;flex-direction:column;gap:2px}
+.portfolio-profile-float small{font-size:8px;letter-spacing:.14em;color:#92a6c7;font-weight:800}
+.portfolio-profile-float strong{font-size:10px;color:#f0f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.portfolio-profile-float em{font-size:8px;color:#aab9d0;font-style:normal}
+@media(max-width:700px){
+  .portfolio-hero-extras{align-items:stretch;gap:14px;margin-top:20px}
+  .portfolio-hero-metrics{justify-content:flex-start}
+  .portfolio-hero-metrics>div{min-width:0;flex:1;padding:8px 10px}
+  .portfolio-hero-metrics strong{font-size:19px}
+  .portfolio-profile-float{left:50%;transform:translateX(-50%);bottom:3px;width:max-content;max-width:90%}
+}
+@media(prefers-reduced-motion:reduce){
+  .portfolio-profile-float,.portfolio-hero-skill{transition:none!important}
+}
