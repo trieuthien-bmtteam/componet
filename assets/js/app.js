@@ -209,12 +209,13 @@
   function renderProjects(){
     const client=isClient();
     const cards=db.projects.map(p=>{
-      const items=db.bom.filter(x=>x.projectId===p.id),bomLink=String(p.bomUrl||"");
-      const links=(p.links||[]).filter(x=>!client||x.visibility==="public");
+      const items=db.bom.filter(x=>x.projectId===p.id),bomLink=safeExternalUrl(p.bomUrl);
+      const links=(p.links||[]).filter(x=>!client||x.visibility==="public").map(x=>({...x,url:safeExternalUrl(x.url)})).filter(x=>x.url);
+      const showProgress=!client||can("viewProjectProgress");
       return `<article class="card project-v4-card">
-        <div class="project-v4-top"><div class="project-v4-icon">${icon("ti-cpu")}</div><span class="project-status ${p.status==="Hoàn thành"?"done":p.status==="Tạm dừng"?"paused":"active"}">${esc(p.status||"Đang thực hiện")}</span></div>
+        <div class="project-v4-top"><div class="project-v4-icon">${icon("ti-cpu")}</div><span class="project-status ${showProgress&&p.status==="Hoàn thành"?"done":showProgress&&p.status==="Tạm dừng"?"paused":"active"}">${esc(showProgress?(p.status||"Đang thực hiện"):"Dự án được chia sẻ")}</span></div>
         <div class="project-v4-body"><div class="eyebrow">ENGINEERING PROJECT</div><h2>${esc(p.name)}</h2><p>${esc(p.description||"Chưa có mô tả dự án.")}</p>
-          <div class="project-progress"><div class="project-progress-label"><span>Tiến độ</span><strong>${Number(p.progress||0)}%</strong></div><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div>
+          ${showProgress?`<div class="project-progress"><div class="project-progress-label"><span>Tiến độ</span><strong>${Number(p.progress||0)}%</strong></div><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div>`:""}
           <div class="project-v4-meta"><span>${icon("ti-paperclip")} ${links.length} tài liệu chia sẻ</span>${!client&&can("viewProjectBom")? `<span>${icon("ti-list-check")} ${items.length} dòng BOM</span>`:""}</div>
         </div>
         <div class="project-v4-actions"><button class="btn btn-primary" data-action="project-details" data-id="${p.id}">${icon("ti-eye")} ${client?"Xem dự án":"Chi tiết dự án"}</button>
@@ -229,8 +230,8 @@
   }
   function openProjectDetails(id){
     const p=project(id);if(!p)return;
-    const links=(p.links||[]).filter(x=>!isClient()||x.visibility==="public");
-    const bomLink=p.shareBom||!isClient()?String(p.bomUrl||""):"";
+    const links=(p.links||[]).filter(x=>!isClient()||x.visibility==="public").map(x=>({...x,url:safeExternalUrl(x.url)})).filter(x=>x.url);
+    const bomLink=(p.shareBom||!isClient())?safeExternalUrl(p.bomUrl):"";
     const body=`<div class="project-detail-banner"><div class="project-v4-icon">${icon("ti-folders")}</div><div><span class="eyebrow">PROJECT OVERVIEW</span><h2>${esc(p.name)}</h2><p>${esc(p.description||"")}</p></div></div>
       ${can("viewProjectProgress")||!isClient()?`<div class="project-progress"><div class="project-progress-label"><span>Tiến độ thực hiện</span><strong>${Number(p.progress||0)}%</strong></div><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div>`:""}
       <h3 class="section-title">Tài liệu & liên kết</h3><div class="project-link-list">${links.map(x=>`<a class="project-link-item" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="project-link-icon">${icon("ti-file-link")}</span><span><strong>${esc(x.label)}</strong><small>${esc(x.type||"Tài liệu")}</small></span><span class="project-link-open">${icon("ti-external-link")}</span></a>`).join("")||`<div class="empty-state">Chưa có tài liệu được chia sẻ.</div>`}
@@ -655,16 +656,16 @@
       <div class="field"><label>Mô tả dự án</label><textarea name="description" rows="3">${esc(p?.description||"")}</textarea></div>
       <div class="field"><label>Tiến độ (%)</label><input name="progress" type="number" min="0" max="100" value="${Number(p?.progress||0)}"></div>
       <div class="field"><label>Link BOM (tùy chọn)</label><input name="bomUrl" type="url" value="${esc(p?.bomUrl||"")}" placeholder="https://..."><label class="permission-option"><input type="checkbox" name="shareBom" ${p?.shareBom?"checked":""}> Cho phép khách được cấp quyền xem BOM link này</label></div>
-      <div class="field"><label>Tài liệu / liên kết dự án</label><textarea name="projectLinks" rows="6" placeholder="Sơ đồ nguyên lý | https://github.com/.../schematic.pdf | internal&#10;Ảnh render | https://.../render.png | public">${esc(links)}</textarea><span class="helper">Mỗi dòng: Tên hiển thị | URL | public hoặc internal. Mày tự quyết định tài liệu nào được chia sẻ. Chỉ link HTTPS được chấp nhận.</span></div>
+      <div class="field"><label>Tài liệu / liên kết dự án</label><textarea name="projectLinks" rows="6" placeholder="Sơ đồ nguyên lý | https://github.com/.../schematic.pdf | internal&#10;Ảnh render | https://.../render.png | public">${esc(links)}</textarea><span class="helper">Mỗi dòng: Tên hiển thị | URL | public hoặc internal. “public” chỉ hiển thị cho khách đã được cấp quyền xem dự án; “internal” chỉ hiện với nội bộ. Link HTTPS. Link GitHub Private vẫn cần quyền GitHub riêng.</span></div>
     </form>`;
     modal(p?"Sửa dự án":"Tạo dự án mới","Quản lý tiến độ và gán quyền hiển thị riêng cho từng tài liệu.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-project">Lưu dự án</button>`,true);
   }
   async function saveProject(){
     const f=$("#projectForm");if(!f.reportValidity())return;const fd=new FormData(f),id=f.dataset.id;
-    const bomUrl=String(fd.get("bomUrl")||"").trim(),lines=String(fd.get("projectLinks")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),links=[];
-    if(bomUrl&&!/^https:\/\//i.test(bomUrl)){toast("Link BOM không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
-    for(const line of lines){const parts=line.split("|").map(x=>x.trim());if(parts.length<2||!/^https:\/\//i.test(parts[1])){toast("Liên kết không hợp lệ",line,"error");return;}links.push({id:uid("lnk"),label:parts[0]||"Tài liệu",url:parts[1],visibility:(parts[2]||"internal").toLowerCase()==="public"?"public":"internal",type:"Tài liệu"});}
-    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",links};
+    const rawBomUrl=String(fd.get("bomUrl")||"").trim(),bomUrl=safeExternalUrl(rawBomUrl),lines=String(fd.get("projectLinks")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),links=[];
+    if(rawBomUrl&&!bomUrl){toast("Link BOM không hợp lệ","Chỉ chấp nhận URL HTTPS hợp lệ.","error");return;}
+    for(const line of lines){const parts=line.split("|").map(x=>x.trim()),url=safeExternalUrl(parts[1]);if(parts.length<2||!url){toast("Liên kết không hợp lệ",line+" — cần URL HTTPS hợp lệ.","error");return;}const visibility=["public","share","shared","customer","khach","khách"].includes((parts[2]||"internal").toLowerCase())?"public":"internal";links.push({id:uid("lnk"),label:parts[0]||"Tài liệu",url,visibility,type:"Tài liệu"});}
+    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",links,updatedAt:now()};
     if(id)Object.assign(project(id),d);else db.projects.push({id:uid("prj"),...d,color:COLORS[db.projects.length%COLORS.length]});
     if(await persist("Đã lưu dự án")){closeModal();render();}
   }
