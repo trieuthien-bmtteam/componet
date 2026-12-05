@@ -45,6 +45,9 @@ const OUTPUT_SCHEMA={
 function clean(value,max=500){
   return String(value??"").replace(/\u0000/g,"").replace(/\s+/g," ").trim().slice(0,max);
 }
+function cleanSource(value,max=MAX_TEXT){
+  return String(value??"").replace(/\u0000/g,"").replace(/\r/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim().slice(0,max);
+}
 function decodeEntities(value){
   return String(value||"").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCharCode(parseInt(n,16)));
 }
@@ -87,6 +90,7 @@ async function readLimited(response,limit){
   return value;
 }
 async function fetchProductPage(rawUrl){
+  if(String(rawUrl||"").length>2000)throw new Error("Link sản phẩm quá dài.");
   let target=safeHttps(rawUrl);
   if(!target)throw new Error("Link sản phẩm phải là HTTPS công khai, không chứa thông tin đăng nhập hoặc cổng tùy chỉnh.");
   for(let hop=0;hop<4;hop++){
@@ -227,7 +231,7 @@ async function searchDatasheets(mpn,manufacturer){
       try{
         const wrapped=new URL(href,"https://duckduckgo.com");
         href=wrapped.searchParams.get("uddg")||wrapped.href;
-        href=decodeURIComponent(href);
+        href=String(href);
       }catch(e){continue;}
       const candidateUrl=safeHttps(href);
       if(!candidateUrl||seen.has(candidateUrl))continue;
@@ -261,7 +265,7 @@ export async function onRequestPost(context){
       const page=await fetchProductPage(body.url);
       sourceText=page.sourceText;sourceUrl=page.url;imageUrl=page.imageUrl;pageLinks=page.links;sourceTitle=page.title;
     }else{
-      sourceText=clean(body.text,MAX_TEXT);
+      sourceText=cleanSource(body.text,MAX_TEXT);
       if(sourceText.length<20)return json({error:"Không tìm thấy đủ nội dung hóa đơn. Hãy chọn PDF/ảnh rõ hơn hoặc dán nội dung văn bản."},400);
     }
   }catch(error){return json({error:error?.message||"Không thể đọc nguồn dữ liệu."},422);}
@@ -306,8 +310,9 @@ export async function onRequestPost(context){
     currency:clean(parsed?.currency,12)
   };
   if(!rawItems.length)return json({error:"AI chưa nhận diện được dòng linh kiện nào. Hãy thử ảnh/PDF rõ hơn hoặc dán link trang sản phẩm."},422);
-  const items=rawItems.map(x=>normalizeItem(x,invoice,sourceUrl,imageUrl)).filter(x=>x.name||x.mpn);
-  const searchQueue=items.filter(x=>!pageLinks.length||!pageLinks.some(y=>datasheetScore(y,x.mpn,x.manufacturer)>=5)).filter(x=>x.mpn).slice(0,8);
+  const rawByItem=new Map();
+  const items=rawItems.map(x=>{const item=normalizeItem(x,invoice,sourceUrl,imageUrl);rawByItem.set(item,x);return item;}).filter(x=>x.name||x.mpn);
+  const searchQueue=items.filter(x=>!pageLinks.some(y=>datasheetScore(y,x.mpn,x.manufacturer)>=8)).filter(x=>x.mpn).slice(0,8);
   const searchResults=await Promise.all(searchQueue.map(x=>searchDatasheets(x.mpn,x.manufacturer)));
   const searchMap=new Map(searchQueue.map((x,i)=>[x,searchResults[i]]));
   for(const item of items){
@@ -316,7 +321,7 @@ export async function onRequestPost(context){
     item.datasheetCandidates=candidates.filter(x=>{
       const url=safeHttps(x.url);if(!url||seen.has(url))return false;seen.add(url);return true;
     }).sort((a,b)=>datasheetScore(b,item.mpn,item.manufacturer)-datasheetScore(a,item.mpn,item.manufacturer)).slice(0,5);
-    const aiUrl=safeHttps(rawItems[items.indexOf(item)]?.datasheetUrl);
+    const aiUrl=safeHttps(rawByItem.get(item)?.datasheetUrl);
     const matched=item.datasheetCandidates.find(x=>x.url===aiUrl);
     const best=matched||chooseDatasheet(item.datasheetCandidates,item);
     item.datasheetUrl=best?best.url:"";
