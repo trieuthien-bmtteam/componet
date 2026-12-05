@@ -36,8 +36,8 @@ export async function onRequestGet(context){
     brandName:shortText(settings.workspaceName||"THIÊN ENGINEERING HUB",80),
     headline:shortText(settings.portfolioHeadline||"Electronics · Embedded Systems · Engineering",160),
     intro:shortText(settings.portfolioIntro||"Không gian giới thiệu các dự án và sản phẩm kỹ thuật.",500),
-    about:shortText(settings.portfolioAbout,1600),
-    contactUrl,
+    about:enabled?shortText(settings.portfolioAbout,1600):"",
+    contactUrl:enabled?contactUrl:"",
     projects
   });
 }
