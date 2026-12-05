@@ -572,6 +572,10 @@
       '<div class="field"><label>Vị trí nhập kho</label><select name="locationId">'+locOptions(db.locations[0]?.id||"")+'</select></div>'+
       '<div class="field"><label>Ngưỡng tồn tối thiểu</label><input name="minQty" type="number" min="0" step="1" value="'+Number(db.settings.lowStockDefault??3)+'"></div>'+
       '<div class="field ai-import-span"><label>Datasheet URL</label><input id="aiDatasheet-'+index+'" name="datasheet" type="url" value="'+esc(item.datasheetUrl||"")+'" placeholder="AI tự tìm nếu có link phù hợp"></div>'+
+      '<div class="field"><label>Footprint URL</label><input name="footprint" type="url" value="'+esc(item.footprintUrl||"")+'"></div>'+
+      '<div class="field"><label>Symbol URL</label><input name="symbol" type="url" value="'+esc(item.symbolUrl||"")+'"></div>'+
+      '<div class="field"><label>3D Model URL</label><input name="model3d" type="url" value="'+esc(item.model3dUrl||"")+'"></div>'+
+      '<div class="field"><label>Ảnh linh kiện URL</label><input name="imageUrl" type="url" value="'+esc(item.imageUrl||"")+'"></div>'+
       '<div class="field ai-import-span"><label>Link sản phẩm / nguồn mua hàng</label><input name="purchaseUrl" type="url" value="'+esc(item.productUrl||"")+'"></div>'+
       '<div class="field ai-import-span"><label>Thông số kỹ thuật (mỗi dòng: tên: giá trị)</label><textarea name="specs" rows="3">'+esc(aiSpecsText(item.specs))+'</textarea></div></div>'+
       (candidates?'<div class="ai-import-candidates"><strong>Datasheet tìm được — chọn nếu phù hợp</strong>'+candidates+'</div>':'<p class="helper ai-no-datasheet">Chưa tìm được datasheet có thể xác minh. Bạn có thể bổ sung URL sau.</p>')+
@@ -603,14 +607,13 @@
       if(qtyText===""||!Number.isInteger(quantity)||quantity<0){toast("Thiếu số lượng","Nhập số lượng hợp lệ cho từng dòng linh kiện được chọn.","error");return;}
       const locationId=read("locationId");
       if(quantity>0&&!loc(locationId)){toast("Chưa chọn vị trí","Chọn vị trí lưu kho cho dòng có số lượng lớn hơn 0.","error");return;}
-      const datasheet=read("datasheet"),purchaseUrl=read("purchaseUrl");
-      if(datasheet&&!safeGitHubBomUrl(datasheet)){toast("Datasheet không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
-      if(purchaseUrl&&!safeGitHubBomUrl(purchaseUrl)){toast("Link sản phẩm không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
+      const datasheet=read("datasheet"),footprint=read("footprint"),symbol=read("symbol"),model3d=read("model3d"),imageUrl=read("imageUrl"),purchaseUrl=read("purchaseUrl");
+      for(const [label,url] of [["Datasheet",datasheet],["Footprint",footprint],["Symbol",symbol],["3D Model",model3d],["Ảnh linh kiện",imageUrl],["Link sản phẩm",purchaseUrl]])if(url&&!safeGitHubBomUrl(url)){toast(label+" không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
       const unitPriceText=read("unitPrice"),unitPrice=unitPriceText===""?null:Number(unitPriceText);
       if(unitPrice!==null&&(!Number.isFinite(unitPrice)||unitPrice<0)){toast("Đơn giá không hợp lệ","Kiểm tra lại đơn giá.","error");return;}
-      const op={action,quantity,locationId,existingId:read("existingId"),code:read("code"),name:read("name"),categoryId:read("categoryId"),mpn:read("mpn"),manufacturer:read("manufacturer"),package:read("package"),value:read("value"),unit:read("unit")||"cái",minQty:Number(read("minQty")||0),unitPrice,currency:read("currency")||defaultCurrency,supplier:read("supplier")||supplier,invoiceNumber:read("invoiceNumber")||invoiceNumber,invoiceDate:read("invoiceDate")||invoiceDate,datasheet,purchaseUrl,specs:parseAiSpecs(read("specs")),datasheetPublic:row.querySelector('[name="datasheetPublic"]').checked,confidence:Number(row.querySelector(".ai-confidence")?.textContent.replace("%","")||0)/100};
+      const op={action,quantity,locationId,existingId:read("existingId"),code:read("code"),name:read("name"),categoryId:read("categoryId"),mpn:read("mpn"),manufacturer:read("manufacturer"),package:read("package"),value:read("value"),unit:read("unit")||"cái",minQty:Number(read("minQty")||0),unitPrice,currency:read("currency")||defaultCurrency,supplier:read("supplier")||supplier,invoiceNumber:read("invoiceNumber")||invoiceNumber,invoiceDate:read("invoiceDate")||invoiceDate,datasheet,footprint,symbol,model3d,imageUrl,purchaseUrl,specs:parseAiSpecs(read("specs")),datasheetPublic:row.querySelector('[name="datasheetPublic"]').checked,confidence:Number(row.querySelector(".ai-confidence")?.textContent.replace("%","")||0)/100};
       if(action==="new"){
-        if(!op.name||!op.code||!op.categoryId||!category(op.categoryId).name){toast("Thiếu thông tin bắt buộc","Tên, mã nội bộ và danh mục là bắt buộc cho linh kiện mới.","error");return;}
+        if(!op.name||!op.code||!op.categoryId||!category(op.categoryId)){toast("Thiếu thông tin bắt buộc","Tên, mã nội bộ và danh mục là bắt buộc cho linh kiện mới.","error");return;}
         const codeKey=op.code.toLowerCase();if(codes.has(codeKey)){toast("Mã nội bộ bị trùng","Đổi mã nội bộ cho dòng "+op.name+" trước khi xác nhận.","error");return;}codes.add(codeKey);
       }else if(action==="stock"&&!component(op.existingId)){toast("Chưa chọn linh kiện hiện có","Chọn linh kiện sẽ nhận số lượng nhập.","error");return;}
       operations.push(op);
@@ -620,11 +623,15 @@
     for(const op of operations){
       let target;
       if(op.action==="new"){
-        target={id:uid("cmp"),code:op.code,name:op.name,categoryId:op.categoryId,value:op.value,package:op.package,manufacturer:op.manufacturer,mpn:op.mpn,unit:op.unit,minQty:op.minQty,footprint:"",symbol:"",model3d:"",datasheet:op.datasheet,datasheetVisibility:op.datasheetPublic?"public":"internal",footprintVisibility:"internal",symbolVisibility:"internal",model3dVisibility:"internal",purchaseUrl:op.purchaseUrl,supplier:op.supplier,purchasePrice:op.unitPrice,purchaseCurrency:op.currency,invoiceNumber:op.invoiceNumber,invoiceDate:op.invoiceDate,datasheetSource:"AI Component Import",importConfidence:op.confidence,images:[],imageVisibility:"internal",publicVisible:false,publicDescription:"",alternatives:[],specs:op.specs,notes:"",favorite:false,createdAt:stamp,archived:false};
+        target={id:uid("cmp"),code:op.code,name:op.name,categoryId:op.categoryId,value:op.value,package:op.package,manufacturer:op.manufacturer,mpn:op.mpn,unit:op.unit,minQty:op.minQty,footprint:op.footprint,symbol:op.symbol,model3d:op.model3d,datasheet:op.datasheet,datasheetVisibility:op.datasheetPublic?"public":"internal",footprintVisibility:"internal",symbolVisibility:"internal",model3dVisibility:"internal",purchaseUrl:op.purchaseUrl,supplier:op.supplier,purchasePrice:op.unitPrice,purchaseCurrency:op.currency,invoiceNumber:op.invoiceNumber,invoiceDate:op.invoiceDate,datasheetSource:"AI Component Import",importConfidence:op.confidence,images:op.imageUrl?[op.imageUrl]:[],imageVisibility:"internal",publicVisible:false,publicDescription:"",alternatives:[],specs:op.specs,notes:"",favorite:false,createdAt:stamp,archived:false};
         db.components.unshift(target);created++;
       }else{
         target=component(op.existingId);
         if(!target.datasheet&&op.datasheet){target.datasheet=op.datasheet;target.datasheetVisibility=op.datasheetPublic?"public":"internal";target.datasheetSource="AI Component Import";}
+        if(!target.footprint&&op.footprint)target.footprint=op.footprint;
+        if(!target.symbol&&op.symbol)target.symbol=op.symbol;
+        if(!target.model3d&&op.model3d)target.model3d=op.model3d;
+        if(op.imageUrl){target.images=target.images||[];if(!target.images.includes(op.imageUrl))target.images.push(op.imageUrl);}
         if(!target.purchaseUrl&&op.purchaseUrl)target.purchaseUrl=op.purchaseUrl;
         if(!target.supplier&&op.supplier)target.supplier=op.supplier;
         if(target.purchasePrice==null&&op.unitPrice!=null){target.purchasePrice=op.unitPrice;target.purchaseCurrency=op.currency;}
