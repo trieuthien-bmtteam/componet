@@ -13,10 +13,10 @@ export function safeEqual(a,b){a=String(a);b=String(b);let diff=a.length^b.lengt
 export function validUsername(s){return /^[A-Za-z0-9_.-]{3,32}$/.test(String(s||""));}
 export function validPassword(s){return typeof s==="string"&&s.length>=10&&s.length<=128;}
 export const MEMBER_PERMISSION_DEFAULTS={
-  viewDashboard:true,viewComponents:true,editComponents:true,deleteComponents:false,adjustStock:true,
+  viewDashboard:true,viewComponents:true,viewStock:true,editComponents:true,deleteComponents:false,adjustStock:true,
   viewCategories:true,manageCategories:false,deleteCategories:false,
   viewLocations:true,manageLocations:false,deleteLocations:false,
-  viewProjects:true,manageProjects:true,deleteProjects:false,manageBom:true,consumeBom:false,
+  viewProjects:true,manageProjects:true,deleteProjects:false,manageBom:true,consumeBom:false,viewProjectBom:true,viewProjectFiles:true,viewProjectProgress:true,
   viewLibrary:true,uploadFiles:true,deleteFiles:false,
   viewCount:true,performCount:true,viewHistory:true,
   viewData:false,backupData:false,viewSettings:false,manageSettings:false
@@ -26,7 +26,7 @@ export function normalizePermissions(value){
   if(typeof parsed==="string"){try{parsed=JSON.parse(parsed);}catch(e){parsed={};}}
   const out={};
   for(const [key,fallback] of Object.entries(MEMBER_PERMISSION_DEFAULTS))out[key]=typeof parsed?.[key]==="boolean"?parsed[key]:fallback;
-  if(out.editComponents||out.deleteComponents||out.adjustStock)out.viewComponents=true;
+  if(out.editComponents||out.deleteComponents||out.adjustStock||out.viewStock)out.viewComponents=true;
   if(out.manageCategories||out.deleteCategories)out.viewCategories=true;
   if(out.manageLocations||out.deleteLocations)out.viewLocations=true;
   if(out.manageProjects||out.deleteProjects||out.manageBom||out.consumeBom)out.viewProjects=true;
@@ -41,6 +41,7 @@ export async function loadUserPermissions(env,userId,role){
   const row=await env.DB.prepare("SELECT value FROM app_meta WHERE key=?").bind("user_permissions:"+userId).first();
   return normalizePermissions(row?.value||null);
 }
+export async function loadUserProjectAccess(env,userId,role){if(role==="admin")return [];const row=await env.DB.prepare("SELECT value FROM app_meta WHERE key=?").bind("user_projects:"+userId).first();try{return JSON.parse(row?.value||"[]").filter(x=>typeof x==="string");}catch(e){return [];}}
 export function hasPermission(session,key){
   if(!session)return false;
   if(session.user?.role==="admin")return true;
@@ -61,7 +62,7 @@ export async function getSession(context){
   const row=await context.env.DB.prepare("SELECT s.id AS session_id,s.user_id,s.expires_at,u.username,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? LIMIT 1").bind(tokenHash,now).first();
   if(!row||!row.is_active)return null;
   await context.env.DB.prepare("UPDATE sessions SET last_seen_at=? WHERE id=?").bind(now,row.session_id).run();
-  const permissions=await loadUserPermissions(context.env,row.user_id,row.role);return {id:row.session_id,user:{id:row.user_id,username:row.username,role:row.role,permissions},expiresAt:row.expires_at};
+  const permissions=await loadUserPermissions(context.env,row.user_id,row.role);const projectIds=await loadUserProjectAccess(context.env,row.user_id,row.role);return {id:row.session_id,user:{id:row.user_id,username:row.username,role:row.role,permissions,projectIds},expiresAt:row.expires_at};
 }
 export async function requireUser(context){const s=await getSession(context);return s||null;}
 export async function requireAdmin(context){const s=await getSession(context);return s&&s.user.role==="admin"?s:null;}
