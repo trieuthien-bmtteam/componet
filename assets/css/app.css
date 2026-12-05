@@ -849,3 +849,9 @@ button,input,select,textarea{font-size:inherit}
 /* V8 navigation fit for long portfolio menus */
 @media(max-width:1050px){.ep-header{padding:0 22px;gap:12px}.ep-nav{gap:12px}.ep-nav a{font-size:10px}.ep-header-actions .ep-social-link{width:30px;height:30px}}
 @media(max-width:720px){.ep-nav{gap:8px 14px;flex-wrap:wrap}.ep-nav a{font-size:10px}.ep-header-actions .ep-social-link{display:none}}
+
+/* Admin-only unpublished Portfolio preview */
+.ep-preview-banner{max-width:1280px;margin:0 auto;padding:11px 36px;display:flex;align-items:center;gap:9px;background:#eaf0ff;color:#315fe8;border-bottom:1px solid #d4dfff;font-size:10px;line-height:1.5}
+.ep-preview-banner i{font-size:16px;flex:0 0 auto}
+.ep-preview-banner strong{font-weight:850;letter-spacing:.08em}
+@media(max-width:720px){.ep-preview-banner{padding:10px 18px;font-size:9px}}
