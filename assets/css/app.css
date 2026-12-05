@@ -365,3 +365,63 @@ button,input,select,textarea{font-size:inherit}
 .portfolio-component-specs small{font-size:9px;color:#91a2bd}
 .portfolio-component-specs strong{font-size:10px;color:#e3eaff;overflow-wrap:anywhere}
 .portfolio-component-section{border-top:1px solid #ffffff12}
+
+
+/* V6 — inventory interaction polish and page transitions */
+.inventory-toolbar{align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.inventory-toolbar .toolbar-left{flex:1 1 240px;min-width:210px}
+.inventory-toolbar .toolbar-right{flex:2 1 440px;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px}
+.inventory-toolbar .select-field{min-width:150px;max-width:220px;min-height:40px}
+.inventory-table-card{overflow:hidden}
+.inventory-table-card .card-head{gap:12px;flex-wrap:wrap}
+.inventory-table-card .table-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.inventory-table-card .data-table{min-width:760px}
+.inventory-table-card .data-table tbody tr{transition:background .18s ease,box-shadow .18s ease}
+.inventory-table-card .data-table tbody tr:hover{background:var(--primarySoft)}
+.inventory-table-card .data-table tbody tr[data-view]{cursor:pointer}
+.inventory-table-card .qty-stepper button{transition:transform .16s ease,background .16s ease,color .16s ease}
+.inventory-table-card .qty-stepper button:hover{transform:scale(1.12);background:var(--primary);color:#fff}
+.inventory-table-card .row-action{transition:transform .16s ease,background .16s ease,color .16s ease}
+.inventory-table-card .row-action:hover{transform:translateY(-2px) scale(1.06)}
+.inventory-toolbar .search-field:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primarySoft)}
+.inventory-toolbar .select-field:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primarySoft)}
+.grid-view .component-card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.grid-view .component-card:hover{transform:translateY(-5px);border-color:var(--primary);box-shadow:0 15px 34px #0002}
+.page-heading .heading-actions .btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.page-heading .heading-actions .btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0002}
+.tc-modal{transform-origin:center bottom}
+.modal-backdrop .tc-modal{animation:hubModalIn .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes hubModalIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hubPageIn{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hubCardIn{from{opacity:0;transform:translateY(15px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hubRowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#mainContent.workspace-page-enter{animation:hubPageIn .62s cubic-bezier(.2,.75,.25,1) both}
+#mainContent.workspace-page-enter .inventory-table-card{animation:hubCardIn .42s .06s cubic-bezier(.2,.75,.25,1) both}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr{animation:hubRowIn .32s ease both}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(1){animation-delay:.04s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(2){animation-delay:.07s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(3){animation-delay:.10s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(4){animation-delay:.13s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(5){animation-delay:.16s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(6){animation-delay:.19s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(7){animation-delay:.22s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(8){animation-delay:.25s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(9){animation-delay:.28s}
+#mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr:nth-child(10){animation-delay:.31s}
+#mainContent.workspace-page-enter .inventory-table-card .component-card{animation:hubRowIn .36s ease both}
+@media(max-width:760px){
+  .inventory-toolbar{padding:12px;align-items:stretch}
+  .inventory-toolbar .toolbar-left,.inventory-toolbar .toolbar-right{flex:1 1 100%;min-width:0}
+  .inventory-toolbar .toolbar-right{display:grid;grid-template-columns:1fr;gap:8px}
+  .inventory-toolbar .select-field{width:100%;max-width:none;min-width:0}
+  .inventory-table-card .card-head{align-items:flex-start}
+  .inventory-table-card .data-table{min-width:720px}
+}
+@media(prefers-reduced-motion:reduce){
+  #mainContent.workspace-page-enter,.modal-backdrop .tc-modal,
+  #mainContent.workspace-page-enter .inventory-table-card,
+  #mainContent.workspace-page-enter .inventory-table-card .data-table tbody tr{animation:none!important}
+  .inventory-table-card .data-table tbody tr,.inventory-table-card .qty-stepper button,
+  .inventory-table-card .row-action,.grid-view .component-card,
+  .page-heading .heading-actions .btn{transition:none!important}
+}
