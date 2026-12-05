@@ -77,6 +77,13 @@
   function safeGitHubBomUrl(value){try{const u=new URL(String(value||""));if(u.protocol!=="https:"||!["github.com","raw.githubusercontent.com"].includes(u.hostname.toLowerCase())||u.username||u.password)return "";return u.href;}catch(e){return "";}}
   function icon(name="ti-box"){return `<i class="ti ${name}"></i>`;}
   function writable(){return window.ThienStore.isWritable();}
+  function updateBrand(){
+    const name=String(db?.settings?.workspaceName||"THIÊN ENGINEERING HUB");
+    const brand=$("#brandName"),footer=$("#footerBrand");
+    if(brand)brand.textContent=name;
+    if(footer)footer.innerHTML=esc(name)+" <b>·</b> Project Workspace";
+    document.title=name;
+  }
   function updateModeUI(){
     const label=$("#storageMode"),sub=$("#storageSub"),dot=$("#storageDot");
     if(mode==="cloud"){label.textContent="Cloud database";sub.textContent=currentUser?`${currentUser.username} · ${currentUser.role==="admin"?"Quản trị viên":isClient()?"Khách hàng":"Thành viên"}`:"Đã xác thực";dot.classList.add("ok");}
@@ -321,8 +328,9 @@
   async function migrateLegacyFiles(){if(!requireWrite())return;try{const result=await ThienStore.migrateLegacyFiles(db);if(!result.migrated){toast("Không tìm thấy file cũ",result.missing.length?result.missing.join(", "):"Không có tài liệu dạng documents/ cần chuyển.","info");return;}db=result.data;if(await persist("Đã chuyển tài liệu lên kho riêng")){toast(`Đã chuyển ${result.migrated} file`,result.missing.length?`${result.missing.length} file không tìm thấy: ${result.missing.slice(0,3).join(", ")}`:"Tài liệu đã nằm trong R2 riêng tư.");render();}}catch(e){toast("Không chuyển được tài liệu",e.message,"error");}}
 
   function render(){
+    updateBrand();
     const map={dashboard:renderDashboard,components:renderComponents,categories:renderCategories,projects:renderProjects,library:renderLibrary,count:renderCount,history:renderHistory,data:renderData,settings:renderSettings,users:renderUsers};
-    if(!canPage(page))page=isClient()?"projects":Object.keys(map).find(k=>canPage(k))||"";
+    if(isClient()&&page==="dashboard")page="projects";if(!canPage(page))page=isClient()?"projects":Object.keys(map).find(k=>canPage(k))||"";
     if(!page){$("#mainContent").innerHTML=header("ACCESS","Chưa được cấp quyền","Liên hệ quản trị viên để được cấp quyền truy cập các khu vực cần thiết.");updateModeUI();applyPermissionVisibility();return;}
     $("#mainContent").innerHTML=(map[page]||renderDashboard)();
     updateModeUI();applyPermissionVisibility();
