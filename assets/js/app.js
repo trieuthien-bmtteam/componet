@@ -36,12 +36,12 @@
   function can(permission){return currentUser?.role==="admin"||currentUser?.permissions?.[permission]===true;}
   function canPage(p){return p==="users"?currentUser?.role==="admin":can(PAGE_PERMISSION[p]||"viewDashboard");}
   function applyPermissionVisibility(){
-    $(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
-    $("[data-action]").forEach(el=>{const key=ACTION_PERMISSION[el.dataset.action];if(key&&!can(key))el.hidden=true;});
-    if(!can("performCount"))$("#mainContent .count-input").forEach(el=>el.disabled=true);
+    $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
+    $$("[data-action]").forEach(el=>{const key=ACTION_PERMISSION[el.dataset.action];if(key&&!can(key))el.hidden=true;});
+    if(!can("performCount"))$$("#mainContent .count-input").forEach(el=>el.disabled=true);
     if(!can("manageSettings"))["workspaceName","lowStockDefault","publicBaseUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});
-    if(!can("uploadFiles"))$("#componentForm input[type=file]").forEach(el=>el.disabled=true);
-    if(!can("deleteFiles"))$("#componentForm [data-action='clear-component-field'],#componentForm [data-action='remove-component-image']").forEach(el=>el.hidden=true);
+    if(!can("uploadFiles"))$$("#componentForm input[type=file]").forEach(el=>el.disabled=true);
+    if(!can("deleteFiles"))$$("#componentForm [data-action='clear-component-field'],#componentForm [data-action='remove-component-image']").forEach(el=>el.hidden=true);
   }
 
   function applyUiPrefs(){
@@ -82,7 +82,7 @@
     const navUsers=$("#navUsers");if(navUsers)navUsers.hidden=currentUser?.role!=="admin";
     if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · Toàn quyền":"Thành viên · Phân quyền riêng";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
     $("#navCount").textContent=activeComponents().length;
-    $(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
+    $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
   }
   function toast(title,message="",type="success"){
     const el=document.createElement("div");el.className="toast";
@@ -99,7 +99,7 @@
     if(!canPage(p)){toast("Chưa được cấp quyền","Tài khoản này không được phép xem khu vực đó.","error");return;}
     page=p;selected.clear();
     const names={dashboard:"Tổng quan",components:"Kho linh kiện",categories:"Danh mục",locations:"Vị trí lưu trữ",projects:"Dự án & BOM",library:"Engineering Library",count:"Kiểm kê",history:"Lịch sử điều chỉnh",data:"Dữ liệu & đồng bộ",settings:"Cài đặt",users:"Tài khoản & thiết bị"};
-    $(".nav-link[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+    $$(".nav-link[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
     $("#breadcrumbCurrent").textContent=names[p]||"Tổng quan";
     render();closeSidebar();if(p==="users")loadAdminData();
   }
@@ -839,7 +839,7 @@
           if(preview)preview.innerHTML=icon(name);
           if(nameEl)nameEl.textContent=name;
           if(labelEl)labelEl.textContent=label;
-          $("#categoryIconGrid .category-icon-option").forEach(x=>x.classList.toggle("selected",x===action));
+          $$("#categoryIconGrid .category-icon-option").forEach(x=>x.classList.toggle("selected",x===action));
           break;
         }
         case "save-category":saveCategory();break;
@@ -885,7 +885,7 @@
   document.addEventListener("input",e=>{
     if(e.target.id==="categoryIconSearch"){
       const q=e.target.value.trim().toLocaleLowerCase("vi");let visible=0;
-      $("#categoryIconGrid .category-icon-option").forEach(btn=>{const match=(btn.dataset.icon+" "+btn.dataset.label).toLocaleLowerCase("vi").includes(q);btn.hidden=!match;if(match)visible++;});
+      $$("#categoryIconGrid .category-icon-option").forEach(btn=>{const match=(btn.dataset.icon+" "+btn.dataset.label).toLocaleLowerCase("vi").includes(q);btn.hidden=!match;if(match)visible++;});
       const empty=$("#categoryIconEmpty"),count=$("#categoryIconCount");if(empty)empty.hidden=visible!==0;
       if(count)count.textContent=q?`${visible}/${CATEGORY_ICON_OPTIONS.length} biểu tượng`:`${CATEGORY_ICON_OPTIONS.length} biểu tượng`;
     }
