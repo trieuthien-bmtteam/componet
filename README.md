@@ -137,3 +137,32 @@ V4 chuyển giao diện từ kho linh kiện thuần túy sang workspace quản 
 - Quyền xem kho linh kiện và quyền xem số lượng tồn kho là hai quyền riêng. API phía máy chủ lọc dữ liệu dự án, BOM, link nội bộ và tồn kho trước khi trả về; việc ẩn nút trên giao diện không phải lớp bảo mật duy nhất.
 - Các file R2 cũ (nếu còn được tham chiếu từ dữ liệu trước V4) không tự bị xóa. Form mới không cung cấp thao tác tải file lên R2; các URL mới nên được đặt tại GitHub, Drive hoặc dịch vụ lưu trữ mà Admin lựa chọn.
 
+
+
+## 13. V5 — Personal Engineering Portfolio và Guest Mode
+
+V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspace quản lý dự án và kho linh kiện.
+
+- Admin đăng nhập tại trang chính để quản lý dữ liệu nội bộ.
+- Khách không cần tài khoản: mở `/?view=portfolio` hoặc nhấn **Xem Portfolio với tư cách khách** ở màn hình đăng nhập.
+- Admin có thể mở bản xem trước từ biểu tượng quả địa cầu trên thanh công cụ.
+- Portfolio phải được bật tại **Cài đặt → Portfolio công khai**. Mặc định tắt.
+- Chỉ dự án có `publicVisible=true` mới xuất hiện. Dự án có phần mô tả, ảnh bìa, năm và danh sách công nghệ riêng cho nội dung công khai; mô tả nội bộ và tiến độ nội bộ không được trả về endpoint công khai.
+- Chỉ linh kiện có `publicVisible=true` mới xuất hiện trong mục **Linh kiện tiêu biểu**. Không trả về tồn kho, số lượng, vị trí, ghi chú nội bộ hoặc lịch sử điều chỉnh.
+- Link datasheet, footprint, symbol, 3D model và ảnh chỉ được hiển thị nếu từng trường có visibility là `public` và linh kiện đã được Admin bật công khai.
+- Public API riêng: `GET /api/public/portfolio`. API chỉ trả về các trường đã được whitelist, không trả toàn bộ JSON trong D1.
+- Chỉ Admin được bật/tắt công khai dự án, linh kiện và nội dung portfolio. API ghi dữ liệu bảo toàn các cờ công khai cũ khi tài khoản không phải Admin cập nhật dữ liệu khác.
+- Cỡ chữ mặc định tăng lên 130%, font ưu tiên Be Vietnam Pro; hỗ trợ tùy chỉnh cỡ chữ trong Cài đặt.
+- Giao diện Portfolio có bố cục responsive, tìm kiếm dự án/linh kiện, thẻ dự án, liên kết tài liệu và animation có tôn trọng `prefers-reduced-motion`.
+- Màn hình đăng nhập có lối vào Portfolio khách; nút xem trước Portfolio cũng có trong workspace Admin.
+- Dữ liệu kho và dự án nội bộ vẫn yêu cầu đăng nhập. Guest Mode chỉ là trang giới thiệu công khai, không có quyền truy cập API quản trị.
+
+### Cách bật Portfolio
+
+1. Đăng nhập Admin.
+2. Mở **Cài đặt → Portfolio công khai**, bật chế độ công khai.
+3. Nhập tiêu đề, lời giới thiệu, phần giới thiệu bản thân và link liên hệ nếu muốn.
+4. Mở từng dự án → Sửa → phần **Hiển thị trong Portfolio**, bật công khai và nhập mô tả/ảnh bìa/công nghệ.
+5. Nếu muốn giới thiệu linh kiện, mở form linh kiện và bật **Cho phép khách xem linh kiện này**. Chọn riêng các link tài liệu có thể chia sẻ.
+6. Lưu và mở `/?view=portfolio` để kiểm tra như khách truy cập.
+
