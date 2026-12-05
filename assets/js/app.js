@@ -198,8 +198,36 @@
       <div class="card"><div class="card-head"><div><h2 class="card-title">Phân bố tồn kho</h2><div class="card-subtitle">Tổng số lượng theo vị trí</div></div></div><div class="card-body"><div class="category-list">${db.locations.filter(l=>db.stock.some(s=>s.locationId===l.id&&s.quantity>0)).map(l=>`<div><div class="category-row"><span class="category-color" style="background:var(--primary)"></span><span class="category-name">${esc(locPath(l.id))}</span><span class="category-count">${fmt(db.stock.filter(s=>s.locationId===l.id).reduce((n,s)=>n+s.quantity,0))}</span></div></div>`).join("")}</div></div></div></div>`;
   }
   function renderProjects(){
-    return `${header("PROJECTS","Dự án & BOM","Quản lý dự án, BOM nội bộ và liên kết trực tiếp tới file BOM được Altium xuất lên GitHub.",can("manageProjects")?btn("Thêm dự án","ti-plus","add-project",true):"")}
-      <div class="cards-grid">${db.projects.map(p=>{const items=db.bom.filter(x=>x.projectId===p.id);const short=items.filter(b=>qty(b.componentId)<b.requiredQty).length;const bomLink=safeGitHubBomUrl(p.bomUrl);const openAction=bomLink?`<a class="btn btn-sm btn-primary" href="${esc(bomLink)}" target="_blank" rel="noopener noreferrer">${icon("ti-brand-github")} Mở BOM</a>`:`<button class="btn btn-sm btn-primary" data-action="open-bom" data-id="${p.id}">BOM nội bộ ${icon("ti-arrow-right")}</button>`;return `<div class="card project-card"><div class="project-icon">${icon("ti-folders")}</div><span class="tag ${p.status==="Đang thực hiện"?"tag-green":"tag-gray"}">${esc(p.status)}</span><h3 style="margin-top:10px">${esc(p.name)}</h3><p>${esc(p.description||"")}</p><div class="project-stats"><div><strong>${items.length}</strong><span>Dòng BOM nội bộ</span></div><div><strong>${short}</strong><span>Thiếu tồn kho</span></div><div><strong>${fmt(items.reduce((sum,x)=>sum+x.requiredQty,0))}</strong><span>Tổng nhu cầu</span></div></div><div class="project-bom-link ${bomLink?"linked":""}">${bomLink?`<i class="ti ti-brand-github"></i><span>Đã gắn file BOM GitHub</span>`:`<i class="ti ti-link-off"></i><span>Chưa gắn file BOM ngoài</span>`}</div><div class="project-card-actions">${can("manageProjects")?`<button class="btn btn-sm" data-action="edit-project" data-id="${p.id}">${icon("ti-pencil")} Sửa</button>`:""}${can("deleteProjects")?`<button class="btn btn-sm btn-danger" data-action="delete-project" data-id="${p.id}">${icon("ti-trash")} Xóa</button>`:""}${openAction}</div></div>`}).join("")||`<div class="empty-state"><strong>Chưa có dự án</strong><span>Tạo dự án để quản lý BOM và gắn link file Altium trên GitHub.</span></div>`}</div>`;
+    const client=isClient();
+    const cards=db.projects.map(p=>{
+      const items=db.bom.filter(x=>x.projectId===p.id),bomLink=String(p.bomUrl||"");
+      const links=(p.links||[]).filter(x=>!client||x.visibility==="public");
+      return `<article class="card project-v4-card">
+        <div class="project-v4-top"><div class="project-v4-icon">${icon("ti-cpu")}</div><span class="project-status ${p.status==="Hoàn thành"?"done":p.status==="Tạm dừng"?"paused":"active"}">${esc(p.status||"Đang thực hiện")}</span></div>
+        <div class="project-v4-body"><div class="eyebrow">ENGINEERING PROJECT</div><h2>${esc(p.name)}</h2><p>${esc(p.description||"Chưa có mô tả dự án.")}</p>
+          <div class="project-progress"><div class="project-progress-label"><span>Tiến độ</span><strong>${Number(p.progress||0)}%</strong></div><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div>
+          <div class="project-v4-meta"><span>${icon("ti-paperclip")} ${links.length} tài liệu chia sẻ</span>${!client&&can("viewProjectBom")? `<span>${icon("ti-list-check")} ${items.length} dòng BOM</span>`:""}</div>
+        </div>
+        <div class="project-v4-actions"><button class="btn btn-primary" data-action="project-details" data-id="${p.id}">${icon("ti-eye")} ${client?"Xem dự án":"Chi tiết dự án"}</button>
+        ${!client&&can("manageProjects")?`<button class="btn" data-action="edit-project" data-id="${p.id}">${icon("ti-pencil")} Sửa</button>`:""}
+        ${!client&&can("deleteProjects")?`<button class="btn btn-danger" data-action="delete-project" data-id="${p.id}">${icon("ti-trash")}</button>`:""}
+        ${!client&&bomLink?`<a class="btn" href="${esc(bomLink)}" target="_blank" rel="noopener noreferrer">${icon("ti-brand-github")} BOM</a>`:""}</div>
+      </article>`;
+    }).join("");
+    return `${header("PROJECT WORKSPACE",client?"Dự án được chia sẻ":"Dự án & sản phẩm kỹ thuật",client?"Các dự án mà quản trị viên đã cấp quyền truy cập.":"Theo dõi dự án đang thực hiện, tiến độ, BOM và tài liệu liên quan.",!client&&can("manageProjects")?btn("Tạo dự án mới","ti-plus","add-project",true):"")}
+      <div class="project-v4-toolbar"><div><strong>${cards?db.projects.length:0} dự án</strong><span>${client?"Tài liệu chỉ hiện khi được chia sẻ riêng.":"Mỗi tài liệu có thể đặt quyền Nội bộ hoặc Chia sẻ khách hàng."}</span></div><div class="project-v4-filter"><span>${icon("ti-shield-check")} ${client?"Client view":"Access controlled"}</span></div></div>
+      <div class="project-v4-grid">${cards||`<div class="empty-state"><strong>Chưa có dự án được hiển thị</strong><span>${client?"Liên hệ quản trị viên để được cấp quyền xem dự án.":"Tạo dự án đầu tiên để bắt đầu workspace."}</span></div>`}</div>`;
+  }
+  function openProjectDetails(id){
+    const p=project(id);if(!p)return;
+    const links=(p.links||[]).filter(x=>!isClient()||x.visibility==="public");
+    const bomLink=p.shareBom||!isClient()?String(p.bomUrl||""):"";
+    const body=`<div class="project-detail-banner"><div class="project-v4-icon">${icon("ti-folders")}</div><div><span class="eyebrow">PROJECT OVERVIEW</span><h2>${esc(p.name)}</h2><p>${esc(p.description||"")}</p></div></div>
+      ${can("viewProjectProgress")||!isClient()?`<div class="project-progress"><div class="project-progress-label"><span>Tiến độ thực hiện</span><strong>${Number(p.progress||0)}%</strong></div><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div>`:""}
+      <h3 class="section-title">Tài liệu & liên kết</h3><div class="project-link-list">${links.map(x=>`<a class="project-link-item" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="project-link-icon">${icon("ti-file-link")}</span><span><strong>${esc(x.label)}</strong><small>${esc(x.type||"Tài liệu")}</small></span><span class="project-link-open">${icon("ti-external-link")}</span></a>`).join("")||`<div class="empty-state">Chưa có tài liệu được chia sẻ.</div>`}
+      ${bomLink?`<a class="project-link-item" href="${esc(bomLink)}" target="_blank" rel="noopener noreferrer"><span class="project-link-icon">${icon("ti-file-spreadsheet")}</span><span><strong>BOM dự án</strong><small>Liên kết ngoài do Admin cung cấp</small></span><span class="project-link-open">${icon("ti-external-link")}</span></a>`:""}</div>
+      ${!isClient()&&can("viewProjectBom")?`<div class="project-detail-bom"><strong>BOM nội bộ</strong><span>${db.bom.filter(x=>x.projectId===id).length} dòng vật tư</span><button class="btn btn-sm" data-action="open-bom" data-id="${id}">Mở BOM nội bộ</button></div>`:""}`;
+    modal("Chi tiết dự án","Chỉ hiển thị tài liệu phù hợp với quyền của tài khoản.",body,`<button class="btn" data-action="close">Đóng</button>`,true);
   }
   function renderLibrary(){
     const docs=activeComponents().filter(c=>c.datasheet||c.footprint||c.symbol||c.model3d||(c.images||[]).length);
@@ -617,14 +645,22 @@
   }
   function openProjectForm(id=null){
     if(!requireWrite())return;const p=id?project(id):null;
-    const body=`<form id="projectForm" data-id="${id||""}"><div class="field"><label>Tên dự án *</label><input name="name" required value="${esc(p?.name||"")}" placeholder="VD: Bộ điều khiển ESP32"></div><div class="field"><label>Mô tả</label><textarea name="description">${esc(p?.description||"")}</textarea></div><div class="field"><label>Trạng thái</label><select name="status">${["Đang thực hiện","Tạm dừng","Hoàn thành"].map(x=>`<option ${p?.status===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="field"><label>Link file BOM trên GitHub</label><input name="bomUrl" type="url" value="${esc(p?.bomUrl||"")}" placeholder="https://github.com/username/repo/blob/main/BOM.xlsx"><span class="helper">Dán link trang file GitHub (.xlsx, .csv, .pdf...). Khi nhấn Mở BOM, website sẽ mở trực tiếp file này. File vẫn nằm trên GitHub, không chiếm dung lượng D1/R2.</span></div></form>`;
-    modal(p?"Sửa dự án":"Thêm dự án","Gắn link file BOM do Altium xuất và công cụ đồng bộ GitHub cập nhật.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-project">Lưu dự án</button>`);
+    const links=(p?.links||[]).map(x=>`${x.label} | ${x.url} | ${x.visibility==="public"?"public":"internal"}`).join("\n");
+    const body=`<form id="projectForm" data-id="${id||""}">
+      <div class="form-grid"><div class="field"><label>Tên dự án *</label><input name="name" required value="${esc(p?.name||"")}" placeholder="VD: Bộ điều khiển ESP32"></div><div class="field"><label>Trạng thái</label><select name="status">${["Đang thực hiện","Tạm dừng","Hoàn thành"].map(x=>`<option ${p?.status===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+      <div class="field"><label>Mô tả dự án</label><textarea name="description" rows="3">${esc(p?.description||"")}</textarea></div>
+      <div class="field"><label>Tiến độ (%)</label><input name="progress" type="number" min="0" max="100" value="${Number(p?.progress||0)}"></div>
+      <div class="field"><label>Link BOM (tùy chọn)</label><input name="bomUrl" type="url" value="${esc(p?.bomUrl||"")}" placeholder="https://..."><label class="permission-option"><input type="checkbox" name="shareBom" ${p?.shareBom?"checked":""}> Cho phép khách được cấp quyền xem BOM link này</label></div>
+      <div class="field"><label>Tài liệu / liên kết dự án</label><textarea name="projectLinks" rows="6" placeholder="Sơ đồ nguyên lý | https://github.com/.../schematic.pdf | internal&#10;Ảnh render | https://.../render.png | public">${esc(links)}</textarea><span class="helper">Mỗi dòng: Tên hiển thị | URL | public hoặc internal. Mày tự quyết định tài liệu nào được chia sẻ. Chỉ link HTTPS được chấp nhận.</span></div>
+    </form>`;
+    modal(p?"Sửa dự án":"Tạo dự án mới","Quản lý tiến độ và gán quyền hiển thị riêng cho từng tài liệu.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-project">Lưu dự án</button>`,true);
   }
   async function saveProject(){
     const f=$("#projectForm");if(!f.reportValidity())return;const fd=new FormData(f),id=f.dataset.id;
-    const bomUrl=String(fd.get("bomUrl")||"").trim();
-    if(bomUrl&&!safeGitHubBomUrl(bomUrl)){toast("Link BOM không hợp lệ","Chỉ chấp nhận link HTTPS từ github.com hoặc raw.githubusercontent.com.","error");return;}
-    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),bomUrl};
+    const bomUrl=String(fd.get("bomUrl")||"").trim(),lines=String(fd.get("projectLinks")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),links=[];
+    if(bomUrl&&!/^https:\/\//i.test(bomUrl)){toast("Link BOM không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
+    for(const line of lines){const parts=line.split("|").map(x=>x.trim());if(parts.length<2||!/^https:\/\//i.test(parts[1])){toast("Liên kết không hợp lệ",line,"error");return;}links.push({id:uid("lnk"),label:parts[0]||"Tài liệu",url:parts[1],visibility:(parts[2]||"internal").toLowerCase()==="public"?"public":"internal",type:"Tài liệu"});}
+    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",links};
     if(id)Object.assign(project(id),d);else db.projects.push({id:uid("prj"),...d,color:COLORS[db.projects.length%COLORS.length]});
     if(await persist("Đã lưu dự án")){closeModal();render();}
   }
@@ -852,6 +888,7 @@
         case "edit-project":openProjectForm(id);break;
         case "save-project":saveProject();break;
         case "open-bom":openBom(id);break;
+        case "project-details":openProjectDetails(id);break;
         case "add-bom":openBomAdd(id);break;
         case "save-bom":saveBom();break;
         case "remove-bom":removeBom(id);break;
