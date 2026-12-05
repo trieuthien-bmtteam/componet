@@ -13,7 +13,7 @@ function appendOnly(oldRows,newRows,label){
   const oldMap=new Map((oldRows||[]).map(x=>[x.id,x]));
   const newMap=new Map((newRows||[]).map(x=>[x.id,x]));
   for(const [id,item] of oldMap){
-    if(!newMap.has(id))return {error:"Nhật ký "+label+" không được phép xóa."};const nextItem=newMap.get(id);const before={...item},after={...nextItem};delete before.reversedBy;delete after.reversedBy;if(!same(before,after)||(item.reversedBy&&item.reversedBy!==nextItem.reversedBy))return {error:"Nhật ký "+label+" không được phép chỉnh sửa."};
+    if(!newMap.has(id))return {error:"Nhật ký "+label+" không được phép xóa."};const nextItem=newMap.get(id);const before={...item},after={...nextItem};delete before.reversedBy;delete after.reversedBy;if(!same(before,after)||(item.reversedBy&&item.reversedBy!==nextItem.reversedBy)||(!item.reversedBy&&nextItem.reversedBy&&!newMap.has(nextItem.reversedBy)))return {error:"Nhật ký "+label+" không được phép chỉnh sửa."};
   }
   return {rows:[...(oldRows||[]),...(newRows||[]).filter(x=>!oldMap.has(x.id))]};
 }
