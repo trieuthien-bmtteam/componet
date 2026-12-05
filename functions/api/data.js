@@ -1,15 +1,14 @@
 import {json,originGuard,getSession,requireAdmin,hasPermission,validState,defaultState} from "../_lib.js";
 const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
-function checkList(oldRows,newRows,createKey,editKey,deleteKey,label){
+function checkList(oldRows,newRows,createKey,editKey,deleteKey,label,session){
   const before=new Map((oldRows||[]).map(x=>[x.id,x])),after=new Map((newRows||[]).map(x=>[x.id,x]));
   for(const [id,oldItem] of before){
-    if(!after.has(id)){if(!hasPermission(currentSession,deleteKey))return "Bạn không có quyền xóa "+label+".";continue;}
-    if(!same(oldItem,after.get(id))&&!hasPermission(currentSession,editKey))return "Bạn không có quyền chỉnh sửa "+label+".";
+    if(!after.has(id)){if(!hasPermission(session,deleteKey))return "Bạn không có quyền xóa "+label+".";continue;}
+    if(!same(oldItem,after.get(id))&&!hasPermission(session,editKey))return "Bạn không có quyền chỉnh sửa "+label+".";
   }
-  for(const [id] of after)if(!before.has(id)&&!hasPermission(currentSession,createKey))return "Bạn không có quyền thêm "+label+".";
+  for(const [id] of after)if(!before.has(id)&&!hasPermission(session,createKey))return "Bạn không có quyền thêm "+label+".";
   return "";
 }
-let currentSession=null;
 function appendOnly(oldRows,newRows,label){
   const oldMap=new Map((oldRows||[]).map(x=>[x.id,x]));
   const newMap=new Map((newRows||[]).map(x=>[x.id,x]));
@@ -33,7 +32,7 @@ function protectMemberUpdate(oldData,nextData,session){
   const next={...nextData};
   if(!hasPermission(session,"viewComponents")){next.components=oldData.components;next.stock=oldData.stock;}
   else{
-    const error=checkList(oldData.components,next.components,"editComponents","editComponents","deleteComponents","linh kiện");
+    const error=checkList(oldData.components,next.components,"editComponents","editComponents","deleteComponents","linh kiện",session);
     if(error)return {error};
     const before=new Map((oldData.components||[]).map(x=>[x.id,x]));
     for(const item of next.components||[]){
@@ -44,15 +43,15 @@ function protectMemberUpdate(oldData,nextData,session){
     if(!same(oldData.stock,next.stock)&&!["adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền điều chỉnh số lượng tồn kho."};
   }
   if(!hasPermission(session,"viewCategories"))next.categories=oldData.categories;
-  else{const e=checkList(oldData.categories,next.categories,"manageCategories","manageCategories","deleteCategories","danh mục");if(e)return {error:e};}
+  else{const e=checkList(oldData.categories,next.categories,"manageCategories","manageCategories","deleteCategories","danh mục",session);if(e)return {error:e};}
   if(!hasPermission(session,"viewLocations"))next.locations=oldData.locations;
-  else{const e=checkList(oldData.locations,next.locations,"manageLocations","manageLocations","deleteLocations","vị trí lưu trữ");if(e)return {error:e};}
+  else{const e=checkList(oldData.locations,next.locations,"manageLocations","manageLocations","deleteLocations","vị trí lưu trữ",session);if(e)return {error:e};}
   if(!hasPermission(session,"viewProjects")){next.projects=oldData.projects;next.bom=oldData.bom;}
   else{
-    const e=checkList(oldData.projects,next.projects,"manageProjects","manageProjects","deleteProjects","dự án");if(e)return {error:e};
+    const e=checkList(oldData.projects,next.projects,"manageProjects","manageProjects","deleteProjects","dự án",session);if(e)return {error:e};
     if(!same(oldData.bom,next.bom)&&!hasPermission(session,"manageBom"))return {error:"Bạn không có quyền chỉnh sửa BOM."};
   }
-  const log=appendOnly(oldData.adjustments,next.adjustments,"điều chỉnh");
+  let log;if(!hasPermission(session,"viewHistory")){const oldIds=new Set((oldData.adjustments||[]).map(x=>x.id));log={rows:[...(oldData.adjustments||[]),...(next.adjustments||[]).filter(x=>!oldIds.has(x.id))]};}else log=appendOnly(oldData.adjustments,next.adjustments,"điều chỉnh");
   if(log.error)return {error:log.error};
   const newLogs=log.rows.length-(oldData.adjustments||[]).length;
   if(newLogs&&!["adjustStock","performCount","consumeBom"].some(k=>hasPermission(session,k)))return {error:"Bạn không có quyền ghi lịch sử điều chỉnh."};
