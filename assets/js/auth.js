@@ -37,7 +37,8 @@
     showAuth();
     root.innerHTML=`<div class="ep-loading"><span></span><p>Đang tải hồ sơ kỹ thuật...</p></div>`;
     try{
-      const data=await api("/api/public/portfolio");
+      const previewMode=new URLSearchParams(location.search).get("preview")==="1";
+      const data=await api("/api/public/portfolio"+(previewMode?"?preview=1":""));
       const profile=data.profile||{};
       const projects=data.enabled?(data.projects||[]):[];
       const components=data.enabled?(data.components||[]):[];
@@ -71,8 +72,9 @@
       const heroHref=projects.length?"#projects":components.length?"#components":data.about?"#about":skills.length?"#skills":experience.length?"#experience":"#top";
       const heroAction=projects.length?"Khám phá dự án":components.length?"Xem thư viện":data.about?"Tìm hiểu thêm":skills.length?"Xem kỹ năng":"Khám phá hồ sơ";
       const emptyState=!projects.length&&!components.length&&!data.about&&!skills.length&&!experience.length&&!education.length&&!highlights.length?`<section class="ep-empty"><i class="ti ti-layout-grid"></i><h2>Portfolio đang được cập nhật</h2><p>Các dự án và thông tin sẽ xuất hiện tại đây khi được chọn công khai.</p></section>`:"";
-      document.title=(data.brandName||"THIÊN ENGINEERING HUB")+" · Portfolio";
-      root.innerHTML=`<div class="ep-site">
+      document.title=(data.brandName||"THIÊN ENGINEERING HUB")+(previewMode?" · Preview":" · Portfolio");
+      const previewBanner=previewMode?`<div class="ep-preview-banner"><i class="ti ti-eye"></i><span><strong>BẢN XEM TRƯỚC</strong> · Chỉ tài khoản Admin đã đăng nhập mới xem được. Nội dung này chưa được công khai.</span></div>`:"";
+      root.innerHTML=`<div class="ep-site">${previewBanner}
         <header class="ep-header"><a class="ep-brand" href="?view=portfolio" aria-label="Trang chủ Portfolio"><span class="ep-brand-symbol">T<span>.</span></span><span><strong>${esc(profileName)}</strong><small>PERSONAL ENGINEERING PORTFOLIO</small></span></a><nav class="ep-nav" aria-label="Điều hướng chính"><a href="#top">Tổng quan</a>${projects.length?`<a href="#projects">Dự án</a>`:""}${components.length?`<a href="#components">Linh kiện</a>`:""}${skills.length?`<a href="#skills">Kỹ năng</a>`:""}${experience.length?`<a href="#experience">Kinh nghiệm</a>`:""}${education.length||certifications.length?`<a href="#education">Học vấn</a>`:""}${data.about?`<a href="#about">Giới thiệu</a>`:""}</nav><div class="ep-header-actions">${socialMarkup}${contactHref?`<a class="ep-contact-link" href="${esc(contactHref)}">Liên hệ <i class="ti ti-arrow-up-right"></i></a>`:""}<a class="ep-admin-link" href="?view=login" aria-label="Đăng nhập quản trị"><i class="ti ti-lock"></i></a></div></header>
         <main id="top">
           <section class="ep-hero"><div class="ep-hero-copy"><div class="ep-kicker"><span class="ep-kicker-dot"></span> PERSONAL PROFILE <span>/</span> ENGINEERING</div>${profileLine}<h1>${esc(heroTitle)}</h1><p class="ep-hero-intro">${esc(heroIntro)}</p><div class="ep-hero-actions"><a class="ep-button ep-button-primary" href="${heroHref}">${heroAction} <i class="ti ti-arrow-down-right"></i></a>${contactHref?`<a class="ep-button ep-button-secondary" href="${esc(contactHref)}">Kết nối <i class="ti ti-arrow-up-right"></i></a>`:""}</div><div class="ep-hero-foot"><div class="ep-hero-stat"><strong>${String(projects.length).padStart(2,"0")}</strong><span>Dự án công khai</span></div><div class="ep-hero-stat"><strong>${String(components.length).padStart(2,"0")}</strong><span>Linh kiện chia sẻ</span></div><div class="ep-hero-note">Từ thiết kế mạch<br>đến hệ thống hoàn chỉnh.</div></div>${socialMarkup?`<div class="ep-hero-socials">${socialMarkup}</div>`:""}</div><div class="ep-hero-visual"><div class="ep-visual-topline"><span>THIEN / ENGINEERING LAB</span><span>01 — ${String(Math.max(projects.length,1)).padStart(2,"0")}</span></div>${heroArt}<div class="ep-visual-caption"><span>FEATURED WORK</span><strong>${esc(featured?.title||"Ideas into working systems")}</strong><small>${esc(featured?.year||"ELECTRONICS · EMBEDDED · IOT")}</small></div></div></section>
