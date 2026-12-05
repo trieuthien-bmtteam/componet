@@ -121,3 +121,19 @@ V3 không còn thao tác lưu trữ hàng loạt. Các linh kiện có cờ `arc
 - Nếu repository BOM là Private, người mở file phải có quyền GitHub tương ứng.
 - Website không tự xuất hoặc sửa file BOM Altium. ActiveBOM/OutputJob trong Altium tạo file; công cụ đồng bộ GitHub của người dùng đưa file đã xuất lên repository.
 
+
+
+## 12. V4 — Project Workspace, client accounts và URL-only documents
+
+V4 chuyển giao diện từ kho linh kiện thuần túy sang workspace quản lý dự án kỹ thuật. Phần kho linh kiện vẫn tồn tại nhưng được cấp quyền độc lập.
+
+- Tên website lấy từ `settings.workspaceName`; Admin sửa tại **Cài đặt → Tên website / workspace**. Tên được dùng trên logo, tiêu đề tab và màn hình đăng nhập.
+- Sidebar không còn tab **Vị trí lưu trữ**. Dữ liệu vị trí cũ vẫn được giữ trong D1 để bảo toàn các bản ghi tồn kho và lịch sử; không xóa dữ liệu vị trí.
+- Không tải file mới lên D1 hoặc R2 từ form linh kiện. Datasheet, footprint/PCB, symbol, 3D model, hình ảnh, BOM và tài liệu dự án được khai báo bằng URL HTTPS. D1 chỉ lưu URL và nhãn/metadata.
+- Với từng link của linh kiện, Admin có thể chọn **Chia sẻ khách** hoặc để **Nội bộ**. Với từng liên kết dự án, cú pháp nhập là `Tên hiển thị | URL | public` hoặc `Tên hiển thị | URL | internal`. BOM ngoài có checkbox chia sẻ riêng.
+- Lựa chọn public/internal là quyền hiển thị bên trong website. Nó không thay đổi quyền của GitHub, Google Drive hoặc nhà cung cấp file. Nếu URL trỏ tới private repository, khách vẫn phải được cấp quyền đọc tại nhà cung cấp đó; chỉ có URL không vượt qua được quyền truy cập.
+- Tạo tài khoản khách trong **Tài khoản & thiết bị → Vai trò → Khách hàng**. Mở **Tùy chỉnh quyền** để chọn dự án được xem và các quyền xem tiến độ, BOM, tài liệu, kho linh kiện, số lượng tồn kho. Tài khoản khách chỉ nhận dữ liệu của những dự án đã được gán.
+- Phân quyền dự án được lưu trong `app_meta` bằng khóa `user_projects:<user_id>`; kiểu tài khoản và quyền lưu trong `user_permissions:<user_id>`. Không cần thay đổi schema D1 hiện tại.
+- Quyền xem kho linh kiện và quyền xem số lượng tồn kho là hai quyền riêng. API phía máy chủ lọc dữ liệu dự án, BOM, link nội bộ và tồn kho trước khi trả về; việc ẩn nút trên giao diện không phải lớp bảo mật duy nhất.
+- Các file R2 cũ (nếu còn được tham chiếu từ dữ liệu trước V4) không tự bị xóa. Form mới không cung cấp thao tác tải file lên R2; các URL mới nên được đặt tại GitHub, Drive hoặc dịch vụ lưu trữ mà Admin lựa chọn.
+
