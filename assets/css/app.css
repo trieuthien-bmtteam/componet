@@ -150,3 +150,12 @@ body{zoom:var(--ui-zoom,1)}
 .client-welcome{display:flex;align-items:center;gap:13px;padding:17px;margin-bottom:18px;border-radius:14px;background:linear-gradient(110deg,var(--primarySoft),var(--surface));border:1px solid var(--line)}.client-welcome>i{font-size:25px;color:var(--primary)}.client-welcome div{display:flex;flex-direction:column;gap:4px}.client-welcome strong{font-size:12px}.client-welcome span{font-size:10px;color:var(--muted)}
 .project-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(max-width:640px){.project-v4-grid{grid-template-columns:1fr}.project-v4-toolbar{align-items:flex-start;flex-direction:column}.project-access-grid{grid-template-columns:1fr}.project-v4-actions .btn{flex:1;justify-content:center}}
+
+/* V4 form and dashboard refinements */
+.link-field{display:flex;flex-direction:column;gap:7px}.link-visibility{display:inline-flex;align-items:center;gap:7px;font-size:9px;color:var(--muted);font-weight:600}.link-visibility input{accent-color:var(--primary)}
+.library-link{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;color:var(--primary);text-decoration:none}.library-link:hover{text-decoration:underline}
+.project-dashboard-grid{grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr)}
+.project-mini-list{display:flex;flex-direction:column;gap:14px;padding:4px 18px 18px}
+.project-mini-row{display:flex;align-items:center;gap:11px}.project-mini-row .project-v4-icon{width:36px;height:36px;flex:0 0 36px}.project-mini-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.project-mini-copy strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.project-mini-copy>span{font-size:9px;color:var(--muted)}.project-mini-row>b{font-size:10px;font-variant-numeric:tabular-nums}
+.inventory-quick-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:3px 0 16px}.inventory-quick-stats>div{display:flex;flex-direction:column;gap:5px;padding:10px;border-radius:10px;background:var(--surface2)}.inventory-quick-stats strong{font-size:19px}.inventory-quick-stats span{font-size:9px;color:var(--muted)}
+@media(max-width:1000px){.project-dashboard-grid{grid-template-columns:1fr}}
