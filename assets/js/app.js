@@ -275,8 +275,9 @@
   }
   async function saveUserPermissions(id){
     const permissions={...MEMBER_PERMISSION_DEFAULTS};
-    $("#modalRoot [data-permission-key]").forEach(el=>permissions[el.dataset.permissionKey]=el.checked);
-    permissions.accountType=$("#accountTypeClient")?.checked?"client":"member";const projectIds=$("#modalRoot [data-project-access]:checked").map(el=>el.dataset.projectAccess);
+    document.querySelectorAll("#modalRoot [data-permission-key]").forEach(el=>permissions[el.dataset.permissionKey]=el.checked);
+    permissions.accountType=document.querySelector("#accountTypeClient")?.checked?"client":"member";
+    const projectIds=[...document.querySelectorAll("#modalRoot [data-project-access]:checked")].map(el=>el.dataset.projectAccess);
     if(!id){pendingUserPermissions=permissions;pendingUserProjectIds=projectIds;closeModal();toast("Đã lưu cấu hình quyền tạm","Quyền sẽ được gán khi tạo tài khoản.");return;}
     try{await ThienAuth.updateUser(id,{permissions,accountType:permissions.accountType,projectIds});closeModal();toast("Đã cập nhật phân quyền","Quyền mới có hiệu lực ở các yêu cầu tiếp theo.");await loadAdminData();}catch(e){toast("Không lưu được phân quyền",e.message,"error");}
   }
