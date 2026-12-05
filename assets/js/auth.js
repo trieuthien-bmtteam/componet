@@ -62,7 +62,7 @@
       root.innerHTML=`<div class="portfolio-disabled"><i class="ti ti-cloud-off"></i><h2>Không thể tải Portfolio</h2><p>${esc(err.message||"Vui lòng thử lại sau.")}</p><a class="portfolio-primary-link" href="?view=login">Quay lại đăng nhập</a></div>`;
     }
   }
-  function renderUnavailable(message){showAuth();root.innerHTML=`<div class="auth-shell"><div class="auth-card"><div class="auth-brand"><div class="auth-mark"><i class="ti ti-cloud-off"></i></div><div><strong>THIEN COMPONENTS</strong><span>SERVER NOT READY</span></div></div><h1>Chưa kết nối máy chủ</h1><p class="auth-desc">${esc(message)}</p><button class="btn btn-primary auth-submit" onclick="location.reload()">Thử lại</button></div></div>`;}
+  function renderUnavailable(message){showAuth();root.innerHTML=`<div class="auth-shell"><div class="auth-card"><div class="auth-brand"><div class="auth-mark"><i class="ti ti-cloud-off"></i></div><div><strong>THIÊN ENGINEERING HUB</strong><span>SERVER NOT READY</span></div></div><h1>Chưa kết nối máy chủ</h1><p class="auth-desc">${esc(message)}</p><button class="btn btn-primary auth-submit" onclick="location.reload()">Thử lại</button></div></div>`;}
   function deviceName(){const ua=navigator.userAgent;const os=/Windows/i.test(ua)?"Windows":/Android/i.test(ua)?"Android":/iPhone|iPad/i.test(ua)?"iOS":/Mac/i.test(ua)?"macOS":"Thiết bị";const browser=/Edg/i.test(ua)?"Edge":/Chrome/i.test(ua)?"Chrome":/Firefox/i.test(ua)?"Firefox":/Safari/i.test(ua)?"Safari":"Browser";return os+" · "+browser;}
   async function init(){
     try{const cfg=await api("/api/public-config");window.THienWorkspaceName=cfg.workspaceName;document.title=cfg.workspaceName;}catch(e){}
