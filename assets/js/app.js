@@ -74,7 +74,7 @@
   function qty(id){return stockRows(id).reduce((s,x)=>s+Number(x.quantity||0),0);}
   function low(c){return qty(c.id)<=Number(c.minQty??db.settings.lowStockDefault??3);}
   function activeComponents(){return db.components.filter(c=>!c.archived);}
-  function safeGitHubBomUrl(value){try{const u=new URL(String(value||""));if(u.protocol!=="https:"||!["github.com","raw.githubusercontent.com"].includes(u.hostname.toLowerCase())||u.username||u.password)return "";return u.href;}catch(e){return "";}}
+  function safeGitHubBomUrl(value){try{const u=new URL(String(value||""));if(u.protocol!=="https:"||u.username||u.password)return "";return u.href;}catch(e){return "";}}
   function icon(name="ti-box"){return `<i class="ti ${name}"></i>`;}
   function writable(){return window.ThienStore.isWritable();}
   function updateBrand(){
@@ -624,7 +624,7 @@
     const bomUrl=String(fd.get("bomUrl")||"").trim(),lines=String(fd.get("projectLinks")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),links=[];
     if(bomUrl&&!/^https:\/\//i.test(bomUrl)){toast("Link BOM không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
     for(const line of lines){const parts=line.split("|").map(x=>x.trim());if(parts.length<2||!/^https:\/\//i.test(parts[1])){toast("Liên kết không hợp lệ",line,"error");return;}links.push({id:uid("lnk"),label:parts[0]||"Tài liệu",url:parts[1],visibility:(parts[2]||"internal").toLowerCase()==="public"?"public":"internal",type:"Tài liệu"});}
-    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",links};
+    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),updatedAt:now(),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",links};
     if(id)Object.assign(project(id),d);else db.projects.push({id:uid("prj"),...d,color:COLORS[db.projects.length%COLORS.length]});
     if(await persist("Đã lưu dự án")){closeModal();render();}
   }
