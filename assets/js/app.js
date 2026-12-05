@@ -7,7 +7,8 @@
   const fmt = n => new Intl.NumberFormat("vi-VN").format(Number(n||0));
   const date = (d, time=false) => d ? new Intl.DateTimeFormat("vi-VN",time?{dateStyle:"short",timeStyle:"short"}:{dateStyle:"medium"}).format(new Date(d)) : "—";
   const COLORS=["#5875ed","#16a6c9","#e0a03b","#8064d8","#23a47c","#d66f8a","#718096","#b27b55"];
-  let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null;\n  let renderedPage="";
+  let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null;
+  let renderedPage="";
   const recentViews = JSON.parse(localStorage.getItem("thien-v2-recent")||"[]");
   const UI_PREF_KEY = "thien-v2-ui-prefs";
   const UI_DEFAULTS = {zoom:100,fontSize:130,fontFamily:"be",sidebar:270,content:1550,density:"comfortable"};
