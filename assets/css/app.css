@@ -759,3 +759,10 @@ button,input,select,textarea{font-size:inherit}
 .editor-cover-preview span{display:flex;align-items:center;gap:7px;font-size:10px}
 .editor-cover-preview i{font-size:16px;color:var(--primary)}
 @media(max-width:760px){.editor-cover-preview{height:125px}}
+
+[data-theme=dark] .editor-intro-chip{background:#193a33;color:#69c7aa}
+[data-theme=dark] .editor-section-public{background:#193a33;color:#69c7aa}
+[data-theme=dark] .editor-section-share{background:#30294c;color:#b7a5ff}
+[data-theme=dark] .editor-section-files{background:#40311f;color:#e5b16a}
+[data-theme=dark] .editor-section-stock{background:#1d3447;color:#83bce0}
+[data-theme=dark] .editor-cover-preview{background:var(--surface2);border-color:var(--line)}
