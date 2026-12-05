@@ -50,6 +50,7 @@ function protectMemberUpdate(oldData,nextData,session){
   const next={...nextData};
   if(!hasPermission(session,"viewComponents")){next.components=oldData.components;next.stock=oldData.stock;}
   else{
+    if(!hasPermission(session,"viewStock"))next.stock=oldData.stock;
     if(session.user?.permissions?.accountType==="client"&&!hasPermission(session,"uploadFiles")){
       const original=new Map((oldData.components||[]).map(x=>[x.id,x]));
       next.components=(next.components||[]).map(item=>{const old=original.get(item.id);if(!old)return item;const merged={...item};for(const key of ["datasheet","footprint","symbol","model3d","images","datasheetVisibility","footprintVisibility","symbolVisibility","model3dVisibility","imageVisibility"])merged[key]=old[key];return merged;});
