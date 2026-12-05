@@ -10,8 +10,9 @@
   let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null;
   const recentViews = JSON.parse(localStorage.getItem("thien-v2-recent")||"[]");
   const UI_PREF_KEY = "thien-v2-ui-prefs";
-  const UI_DEFAULTS = {zoom:100,fontSize:115,fontFamily:"be",sidebar:254,content:1550,density:"normal"};
+  const UI_DEFAULTS = {zoom:100,fontSize:130,fontFamily:"be",sidebar:270,content:1550,density:"comfortable"};
   let uiPrefs = {...UI_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem(UI_PREF_KEY)||"{}");}catch(e){return {};}})()};
+  if(Number(uiPrefs.fontSize)<120)uiPrefs.fontSize=130;
   let pendingUserPermissions=null,pendingUserProjectIds=[];
   const MEMBER_PERMISSION_DEFAULTS={
     viewDashboard:true,viewComponents:true,viewStock:true,editComponents:true,deleteComponents:false,adjustStock:true,
@@ -41,14 +42,14 @@
     $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
     $$("[data-action]").forEach(el=>{const key=ACTION_PERMISSION[el.dataset.action];if(key&&!can(key))el.hidden=true;});
     if(!can("performCount"))$$("#mainContent .count-input").forEach(el=>el.disabled=true);
-    if(!can("manageSettings"))["workspaceName","lowStockDefault","publicBaseUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});
+    if(!can("manageSettings"))["workspaceName","lowStockDefault","publicBaseUrl","portfolioEnabled","portfolioHeadline","portfolioIntro","portfolioAbout","portfolioContactUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});
     if(!can("uploadFiles"))$$("#componentForm input[type=file]").forEach(el=>el.disabled=true);
     if(!can("deleteFiles"))$$("#componentForm [data-action='clear-component-field'],#componentForm [data-action='remove-component-image']").forEach(el=>el.hidden=true);
   }
 
   function applyUiPrefs(){
     uiPrefs.zoom=Math.max(85,Math.min(125,Number(uiPrefs.zoom)||100));
-    uiPrefs.fontSize=Math.max(90,Math.min(140,Number(uiPrefs.fontSize)||115));
+    uiPrefs.fontSize=Math.max(110,Math.min(150,Number(uiPrefs.fontSize)||130));
     if(!["be","inter","roboto","plex"].includes(uiPrefs.fontFamily))uiPrefs.fontFamily="be";
     uiPrefs.sidebar=Math.max(210,Math.min(360,Number(uiPrefs.sidebar)||254));
     uiPrefs.content=Math.max(1100,Math.min(2000,Number(uiPrefs.content)||1550));
@@ -140,7 +141,7 @@
         ${stat("Đã hoàn thành",fmt(done.length),"Dự án đã kết thúc","ti-circle-check","orange")}
       </div>
       <div class="dashboard-grid project-dashboard-grid">
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Dự án gần đây</h2><div class="card-subtitle">Tiến độ và trạng thái các dự án đang triển khai</div></div><button class="btn btn-sm" data-page="projects">Xem tất cả ${icon("ti-arrow-right")}</button></div><div class="project-mini-list">${featured.map(p=>`<div class="project-mini-row"><div class="project-v4-icon">${icon("ti-cpu")}</div><div class="project-mini-copy"><strong>${esc(p.name)}</strong><span>${esc(p.status||(client?"Dự án được chia sẻ":"Đang thực hiện"))}</span><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div><b>${Number(p.progress||0)}%</b></div>`).join("")||`<div class="empty-state"><strong>Chưa có dự án</strong><span>Tạo dự án để bắt đầu theo dõi công việc.</span></div>`}</div></div>
+        <div class="card"><div class="card-head"><div><h2 class="card-title">Dự án gần đây</h2><div class="card-subtitle">Tiến độ và trạng thái các dự án đang triển khai</div></div><button class="btn btn-sm" data-page="projects">Xem tất cả ${icon("ti-arrow-right")}</button></div><div class="project-mini-list">${featured.map(p=>`<div class="project-mini-row"><div class="project-v4-icon">${icon("ti-cpu")}</div><div class="project-mini-copy"><strong>${esc(p.name)}</strong><span>${esc(p.status||"Đang thực hiện")}</span><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div><b>${Number(p.progress||0)}%</b></div>`).join("")||`<div class="empty-state"><strong>Chưa có dự án</strong><span>Tạo dự án để bắt đầu theo dõi công việc.</span></div>`}</div></div>
         <div class="card"><div class="card-head"><div><h2 class="card-title">Tình trạng kho linh kiện</h2><div class="card-subtitle">Tổng quan tồn kho nội bộ</div></div></div><div class="card-body"><div class="inventory-quick-stats"><div><strong>${fmt(activeComponents().length)}</strong><span>Loại linh kiện</span></div><div><strong>${fmt(activeComponents().reduce((n,c)=>n+qty(c.id),0))}</strong><span>Tổng số lượng</span></div><div><strong>${fmt(activeComponents().filter(low).length)}</strong><span>Sắp hết hàng</span></div></div><button class="btn btn-soft" data-action="goto-components">${icon("ti-cpu")} Mở kho linh kiện</button></div></div>
       </div>
       <div class="card" style="margin-top:16px"><div class="card-head"><div><h2 class="card-title">Hoạt động kho gần đây</h2><div class="card-subtitle">Nhật ký điều chỉnh số lượng</div></div><button class="btn btn-sm" data-page="history">Lịch sử ${icon("ti-arrow-right")}</button></div><div class="activity-list">${recent.map(activity).join("")||`<div class="empty-state">Chưa có hoạt động mới.</div>`}</div></div>`;
@@ -239,11 +240,12 @@
     return `${header("PREFERENCES","Cài đặt","Đổi tên website, cấu hình workspace và giao diện.",writable()&&can("manageSettings")?btn("Lưu cài đặt","ti-device-floppy","save-settings",true):"")}
       <div class="settings-grid">
         <div class="card settings-card"><h3>Workspace</h3><p>Tên không gian quản lý.</p><div class="field"><label>Tên website / workspace</label><input id="workspaceName" value="${esc(db.settings.workspaceName||"THIÊN ENGINEERING HUB")}" placeholder="THIÊN ENGINEERING HUB"><span class="helper">Tên này hiển thị ở logo, tiêu đề tab và khu vực đăng nhập.</span></div></div>
+        <div class="card settings-card portfolio-settings-card"><div class="portfolio-settings-head"><span class="portfolio-settings-icon">${icon("ti-world")}</span><div><h3>Portfolio công khai</h3><p>Chọn nội dung được xem mà không cần đăng nhập. Chỉ dự án bật công khai mới xuất hiện.</p></div></div><label class="permission-option portfolio-enable"><input id="portfolioEnabled" type="checkbox" ${db.settings.portfolioEnabled===true?"checked":""}> Bật chế độ khách / Portfolio công khai</label><div class="field"><label>Tiêu đề trang giới thiệu</label><input id="portfolioHeadline" value="${esc(db.settings.portfolioHeadline||"Electronics · Embedded Systems · Engineering")}"></div><div class="field"><label>Lời giới thiệu</label><textarea id="portfolioIntro" rows="3">${esc(db.settings.portfolioIntro||"")}</textarea></div><div class="field"><label>Giới thiệu bản thân / định hướng kỹ thuật</label><textarea id="portfolioAbout" rows="4" placeholder="Giới thiệu ngắn về bản thân, lĩnh vực quan tâm, kỹ năng...">${esc(db.settings.portfolioAbout||"")}</textarea></div><div class="field"><label>Link liên hệ (tùy chọn)</label><input id="portfolioContactUrl" type="url" value="${esc(db.settings.portfolioContactUrl||"")}" placeholder="https://github.com/username hoặc trang liên hệ"></div><span class="helper">Lưu cài đặt, sau đó bật “Hiển thị trong Portfolio công khai” ở từng dự án muốn giới thiệu.</span></div>
         <div class="card settings-card"><h3>Cảnh báo tồn kho</h3><p>Ngưỡng mặc định nếu linh kiện chưa có ngưỡng riêng.</p><div class="field"><label>Số lượng tối thiểu</label><input id="lowStockDefault" type="number" min="0" value="${Number(db.settings.lowStockDefault??3)}"></div></div>
         <div class="card settings-card"><h3>Đường dẫn public cho QR</h3><p>Dán URL website Cloudflare Pages sau khi triển khai. QR sẽ mở đúng linh kiện trên thiết bị khác.</p><div class="field"><label>URL website</label><input id="publicBaseUrl" type="url" value="${esc(db.settings.publicBaseUrl||"")}" placeholder="https://ten-du-an.pages.dev/"></div></div>
         <div class="card settings-card"><h3>Giao diện & bố cục</h3><p>Tùy chỉnh font chữ, cỡ chữ, tỷ lệ giao diện, độ rộng thanh bên và vùng làm việc. Các thiết lập chỉ lưu trên thiết bị này.</p>
           <div class="field"><label>Font chữ</label><select id="fontFamily"><option value="be" ${uiPrefs.fontFamily==="be"?"selected":""}>Be Vietnam Pro · Khuyên dùng</option><option value="inter" ${uiPrefs.fontFamily==="inter"?"selected":""}>Inter · Hiện đại</option><option value="roboto" ${uiPrefs.fontFamily==="roboto"?"selected":""}>Roboto · Trung tính</option><option value="plex" ${uiPrefs.fontFamily==="plex"?"selected":""}>IBM Plex Sans · Kỹ thuật</option></select></div>
-          <div class="field"><label>Cỡ chữ · <strong id="fontSizeValue">${uiPrefs.fontSize}%</strong></label><input id="fontSize" type="range" min="90" max="140" step="5" value="${uiPrefs.fontSize}"><span class="helper">Tăng cỡ chữ mà không phóng to biểu tượng, thẻ và khoảng cách toàn trang.</span></div>
+          <div class="field"><label>Cỡ chữ · <strong id="fontSizeValue">${uiPrefs.fontSize}%</strong></label><input id="fontSize" type="range" min="110" max="150" step="5" value="${uiPrefs.fontSize}"><span class="helper">Tăng cỡ chữ mà không phóng to biểu tượng, thẻ và khoảng cách toàn trang.</span></div>
           <div class="field"><label>Tỷ lệ giao diện tổng thể · <strong id="uiZoomValue">${uiPrefs.zoom}%</strong></label><input id="uiZoom" type="range" min="85" max="125" step="1" value="${uiPrefs.zoom}"></div>
           <div class="field"><label>Độ rộng thanh điều hướng · <strong id="sidebarWidthValue">${uiPrefs.sidebar}px</strong></label><input id="sidebarWidth" type="range" min="210" max="360" step="2" value="${uiPrefs.sidebar}"></div>
           <div class="field"><label>Độ rộng vùng làm việc · <strong id="contentWidthValue">${uiPrefs.content}px</strong></label><input id="contentWidth" type="range" min="1100" max="2000" step="25" value="${uiPrefs.content}"></div>
@@ -612,20 +614,28 @@
     if(!requireWrite())return;const p=id?project(id):null;
     const links=(p?.links||[]).map(x=>`${x.label} | ${x.url} | ${x.visibility==="public"?"public":"internal"}`).join("\n");
     const body=`<form id="projectForm" data-id="${id||""}">
-      <div class="form-grid"><div class="field"><label>Tên dự án *</label><input name="name" required value="${esc(p?.name||"")}" placeholder="VD: Bộ điều khiển ESP32"></div><div class="field"><label>Trạng thái</label><select name="status">${["Đang thực hiện","Tạm dừng","Hoàn thành"].map(x=>`<option ${p?.status===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
-      <div class="field"><label>Mô tả dự án</label><textarea name="description" rows="3">${esc(p?.description||"")}</textarea></div>
-      <div class="field"><label>Tiến độ (%)</label><input name="progress" type="number" min="0" max="100" value="${Number(p?.progress||0)}"></div>
-      <div class="field"><label>Link BOM (tùy chọn)</label><input name="bomUrl" type="url" value="${esc(p?.bomUrl||"")}" placeholder="https://..."><label class="permission-option"><input type="checkbox" name="shareBom" ${p?.shareBom?"checked":""}> Cho phép khách được cấp quyền xem BOM link này</label></div>
-      <div class="field"><label>Tài liệu / liên kết dự án</label><textarea name="projectLinks" rows="6" placeholder="Sơ đồ nguyên lý | https://github.com/.../schematic.pdf | internal&#10;Ảnh render | https://.../render.png | public">${esc(links)}</textarea><span class="helper">Mỗi dòng: Tên hiển thị | URL | public hoặc internal. Mày tự quyết định tài liệu nào được chia sẻ. Chỉ link HTTPS được chấp nhận.</span></div>
+      <div class="form-grid"><div class="field"><label>Tên dự án *</label><input name="name" required value="${esc(p?.name||"")}" placeholder="VD: Bộ điều khiển ESP32"></div><div class="field"><label>Trạng thái nội bộ</label><select name="status">${["Đang thực hiện","Tạm dừng","Hoàn thành"].map(x=>`<option ${p?.status===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+      <div class="field"><label>Mô tả nội bộ</label><textarea name="description" rows="3">${esc(p?.description||"")}</textarea></div>
+      <div class="field"><label>Tiến độ nội bộ (%)</label><input name="progress" type="number" min="0" max="100" value="${Number(p?.progress||0)}"></div>
+      <section class="portfolio-project-editor"><div class="portfolio-editor-title"><span class="portfolio-settings-icon">${icon("ti-world")}</span><div><strong>Hiển thị trong Portfolio</strong><small>Chỉ nội dung bên dưới được gửi ra chế độ khách.</small></div></div>
+        <label class="permission-option"><input type="checkbox" name="publicVisible" ${p?.publicVisible===true?"checked":""}> Công khai dự án này trên Portfolio</label>
+        <div class="field"><label>Tên hiển thị công khai</label><input name="publicTitle" value="${esc(p?.publicTitle||"")}" placeholder="Để trống để dùng tên dự án"></div>
+        <div class="field"><label>Mô tả dành cho Portfolio</label><textarea name="publicDescription" rows="3" placeholder="Mục tiêu, chức năng, kết quả hoặc điểm nổi bật...">${esc(p?.publicDescription||"")}</textarea></div>
+        <div class="form-grid"><div class="field"><label>Ảnh bìa dự án (URL HTTPS)</label><input name="coverUrl" type="url" value="${esc(p?.coverUrl||"")}" placeholder="https://.../cover.jpg"></div><div class="field"><label>Năm thực hiện</label><input name="publicYear" value="${esc(p?.publicYear||"")}" placeholder="2026"></div></div>
+        <div class="field"><label>Công nghệ / kỹ năng (phân cách dấu phẩy)</label><input name="technologies" value="${esc((p?.technologies||[]).join(", "))}" placeholder="ESP32, Altium Designer, PCB, IoT"></div>
+      </section>
+      <div class="field"><label>Link BOM (tùy chọn)</label><input name="bomUrl" type="url" value="${esc(p?.bomUrl||"")}" placeholder="https://..."><label class="permission-option"><input type="checkbox" name="shareBom" ${p?.shareBom?"checked":""}> Cho phép tài khoản thành viên được cấp quyền xem BOM này</label><label class="permission-option"><input type="checkbox" name="shareBomPublic" ${p?.shareBomPublic?"checked":""}> Công khai link BOM trên Portfolio</label></div>
+      <div class="field"><label>Tài liệu / liên kết dự án</label><textarea name="projectLinks" rows="5" placeholder="Sơ đồ nguyên lý | https://github.com/.../schematic.pdf | internal&#10;Ảnh render | https://.../render.png | public">${esc(links)}</textarea><span class="helper">Mỗi dòng: Tên hiển thị | URL | public hoặc internal. Chỉ link HTTPS được chấp nhận.</span></div>
     </form>`;
-    modal(p?"Sửa dự án":"Tạo dự án mới","Quản lý tiến độ và gán quyền hiển thị riêng cho từng tài liệu.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-project">Lưu dự án</button>`,true);
+    modal(p?"Sửa dự án":"Tạo dự án mới","Tách biệt dữ liệu nội bộ và nội dung giới thiệu công khai.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-project">Lưu dự án</button>`,true);
   }
   async function saveProject(){
     const f=$("#projectForm");if(!f.reportValidity())return;const fd=new FormData(f),id=f.dataset.id;
-    const bomUrl=String(fd.get("bomUrl")||"").trim(),lines=String(fd.get("projectLinks")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),links=[];
+    const bomUrl=String(fd.get("bomUrl")||"").trim(),coverUrl=String(fd.get("coverUrl")||"").trim(),lines=String(fd.get("projectLinks")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean),links=[];
     if(bomUrl&&!/^https:\/\//i.test(bomUrl)){toast("Link BOM không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
+    if(coverUrl&&!/^https:\/\//i.test(coverUrl)){toast("Ảnh bìa không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
     for(const line of lines){const parts=line.split("|").map(x=>x.trim());if(parts.length<2||!/^https:\/\//i.test(parts[1])){toast("Liên kết không hợp lệ",line,"error");return;}links.push({id:uid("lnk"),label:parts[0]||"Tài liệu",url:parts[1],visibility:(parts[2]||"internal").toLowerCase()==="public"?"public":"internal",type:"Tài liệu"});}
-    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),updatedAt:now(),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",links};
+    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),updatedAt:now(),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",shareBomPublic:fd.get("shareBomPublic")==="on",links,publicVisible:fd.get("publicVisible")==="on",publicTitle:String(fd.get("publicTitle")||"").trim(),publicDescription:String(fd.get("publicDescription")||"").trim(),coverUrl,publicYear:String(fd.get("publicYear")||"").trim(),technologies:String(fd.get("technologies")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,12)};
     if(id)Object.assign(project(id),d);else db.projects.push({id:uid("prj"),...d,color:COLORS[db.projects.length%COLORS.length]});
     if(await persist("Đã lưu dự án")){closeModal();render();}
   }
@@ -748,6 +758,12 @@
     db.settings.workspaceName=$("#workspaceName").value.trim()||"THIÊN ENGINEERING HUB";
     db.settings.lowStockDefault=Math.max(0,Number($("#lowStockDefault").value||0));
     db.settings.publicBaseUrl=$("#publicBaseUrl").value.trim();
+    db.settings.portfolioEnabled=$("#portfolioEnabled").checked;
+    db.settings.portfolioHeadline=$("#portfolioHeadline").value.trim();
+    db.settings.portfolioIntro=$("#portfolioIntro").value.trim();
+    db.settings.portfolioAbout=$("#portfolioAbout").value.trim();
+    db.settings.portfolioContactUrl=$("#portfolioContactUrl").value.trim();
+    if(db.settings.portfolioContactUrl&&!/^https:\/\//i.test(db.settings.portfolioContactUrl)){toast("Link liên hệ không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
     if(await persist("Đã lưu cài đặt")){const brand=$(".brand-copy strong");if(brand)brand.innerHTML=esc(db.settings.workspaceName);document.title=db.settings.workspaceName;render();}
   }
   function toggleTheme(){
