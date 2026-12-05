@@ -134,6 +134,8 @@
   function renderDashboard(){
     if(isClient())return `${header("PROJECT PORTAL","Dự án được chia sẻ","Các dự án mà quản trị viên đã cấp quyền truy cập.")}<div class="client-welcome"><i class="ti ti-building-community"></i><div><strong>Không gian dự án khách hàng</strong><span>Chỉ hiển thị dự án được cấp quyền. Tài liệu nội bộ không được chia sẻ.</span></div></div>${renderProjects()}`;
     const comps=activeComponents(), total=comps.reduce((s,c)=>s+qty(c.id),0), lows=comps.filter(low), empty=comps.filter(c=>qty(c.id)===0);
+    const featuredProjects=[...db.projects].sort((a,b)=>new Date(b.updatedAt||b.createdAt||0)-new Date(a.updatedAt||a.createdAt||0)).slice(0,3);
+    const projectPreview=featuredProjects.map(p=>{const links=(p.links||[]).filter(x=>x.visibility==="public"&&safeExternalUrl(x.url));return `<article class="card hub-project-card"><div class="hub-project-card-top"><span class="project-v4-icon">${icon("ti-cpu")}</span><span class="project-status ${p.status==="Hoàn thành"?"done":p.status==="Tạm dừng"?"paused":"active"}">${esc(p.status||"Đang thực hiện")}</span></div><h3>${esc(p.name)}</h3><p>${esc(p.description||"Chưa có mô tả dự án.")}</p><div class="project-progress"><div class="project-progress-label"><span>Tiến độ</span><strong>${Number(p.progress||0)}%</strong></div><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div><div class="hub-project-card-foot"><span>${icon("ti-paperclip")} ${links.length} link chia sẻ</span><button class="btn btn-sm" data-action="project-details" data-id="${p.id}">Chi tiết ${icon("ti-arrow-up-right")}</button></div></article>`;}).join("");
     const cats=db.categories.map(c=>({...c,count:comps.filter(x=>x.categoryId===c.id).length})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
     const max=Math.max(1,...cats.map(x=>x.count));
     const recent=[...db.adjustments].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
@@ -150,13 +152,14 @@
     });
     const chartMax=Math.max(1,...weekBars.flatMap(x=>[x.increase,x.decrease]));
     const hasWeekActivity=weekBars.some(x=>x.increase||x.decrease);
-    return `${header("OVERVIEW","Tổng quan kho linh kiện","Theo dõi số lượng, tình trạng tồn kho và hoạt động sử dụng linh kiện.",btn("Thêm linh kiện","ti-plus","add-component",true)+btn("Kiểm kê","ti-clipboard-check","goto-count"))}
+    return `${header("ENGINEERING HUB","Không gian kỹ thuật","Theo dõi dự án đang triển khai, tiến độ, tài liệu và kho linh kiện.",btn("Tạo dự án mới","ti-plus","add-project",true)+btn("Tất cả dự án","ti-folders","goto-projects"))}
       <div class="stats-grid">
-        ${stat("Loại linh kiện",fmt(comps.length),"SKU đang quản lý","ti-cpu","blue")}
-        ${stat("Tổng số lượng",fmt(total),"Tổng ở tất cả vị trí","ti-packages","cyan")}
-        ${stat("Sắp hết hàng",fmt(lows.length),`${empty.length} linh kiện đã hết`,"ti-alert-triangle","orange")}
-        ${stat("Dự án đang thực hiện",fmt(db.projects.filter(p=>p.status==="Đang thực hiện").length),"Các dự án kỹ thuật","ti-folders","green")}
+        ${stat("Dự án kỹ thuật",fmt(db.projects.length),"Workspace đang quản lý","ti-folders","blue")}
+        ${stat("Đang triển khai",fmt(db.projects.filter(p=>p.status==="Đang thực hiện").length),"Dự án đang thực hiện","ti-activity","cyan")}
+        ${stat("Tài liệu chia sẻ",fmt(db.projects.reduce((n,p)=>n+(p.links||[]).filter(x=>x.visibility==="public").length+(p.shareBom&&p.bomUrl?1:0),0)),"Các liên kết được gán quyền","ti-paperclip","green")}
+        ${stat("Loại linh kiện",fmt(comps.length),"Engineering inventory","ti-cpu","purple")}
       </div>
+      <section class="hub-project-section"><div class="hub-section-heading"><div><span class="eyebrow">PROJECT PORTFOLIO</span><h2>Dự án đang thực hiện</h2><p>Cập nhật tiến độ và mở nhanh hồ sơ từng dự án.</p></div><button class="btn" data-page="projects">Xem tất cả ${icon("ti-arrow-right")}</button></div><div class="hub-project-grid">${projectPreview||`<div class="empty-state"><strong>Chưa có dự án</strong><span>Tạo dự án đầu tiên để bắt đầu Engineering Hub.</span><button class="btn btn-primary" data-action="add-project">${icon("ti-plus")} Tạo dự án</button></div>`}</div></section>
       <div class="dashboard-grid">
         <div class="card"><div class="card-head"><div><h2 class="card-title">Hoạt động điều chỉnh</h2><div class="card-subtitle">Tổng số lượng tăng / giảm trong 7 ngày gần nhất</div></div><div class="chart-legend"><span><i class="legend-dot" style="background:#4567e8"></i>Tăng</span><span><i class="legend-dot" style="background:#dbe4ff"></i>Giảm</span></div></div><div class="card-body"><div class="chart-wrap">${hasWeekActivity?`<div class="bar-chart">${weekBars.map(x=>`<div class="chart-col"><div class="chart-bars"><div class="chart-bar primary" title="Tăng ${fmt(x.increase)}" style="height:${x.increase?Math.max(3,x.increase/chartMax*86):0}%"></div><div class="chart-bar" title="Giảm ${fmt(x.decrease)}" style="height:${x.decrease?Math.max(3,x.decrease/chartMax*86):0}%"></div></div><span class="chart-label">${x.label}</span></div>`).join("")}</div>`:`<div class="chart-empty"><i class="ti ti-chart-bar"></i><strong>Chưa có điều chỉnh trong 7 ngày gần đây</strong><span>Các lần tăng, giảm hoặc kiểm kê sẽ được thống kê tại đây.</span></div>`}</div></div></div>
         <div class="card"><div class="card-head"><div><h2 class="card-title">Phân bố danh mục</h2><div class="card-subtitle">Số loại linh kiện theo nhóm</div></div><button class="icon-button" data-page="categories">${icon("ti-arrow-up-right")}</button></div><div class="card-body"><div class="category-list">${cats.slice(0,7).map(c=>`<div><div class="category-row"><span class="category-color" style="background:${c.color}"></span><span class="category-name">${esc(c.name)}</span><span class="category-count">${c.count}</span></div><div class="progress-track"><div class="progress-fill" style="width:${c.count/max*100}%;background:${c.color}"></div></div></div>`).join("")||`<div class="empty-state">Chưa có danh mục</div>`}</div></div></div>
@@ -830,6 +833,7 @@
       switch(a){
         case "close":closeModal();break;
         case "goto-count":setPage("count");break;
+        case "goto-projects":setPage("projects");break;
         case "goto-locations":setPage("locations");closeModal();break;
         case "reverse-adjustment":saveReverseAdjustment(id);break;
         case "quick-adjust":quickAdjust(id,Number(action.dataset.delta||1));break;
