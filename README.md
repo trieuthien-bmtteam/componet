@@ -179,3 +179,18 @@ V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspa
 - Guest Portfolio theo hướng Hybrid: giới thiệu cá nhân, lĩnh vực kỹ thuật, kỹ năng lấy từ dự án công khai, thống kê dự án/linh kiện, thư viện dự án và linh kiện.
 - Bump service worker cache sang V6 để trình duyệt tải đúng JS/CSS đã sửa.
 
+
+
+## 15. V7 — Editorial Engineering Portfolio & editor UX
+
+- Làm mới trang Portfolio theo phong cách editorial sáng: nền giấy ấm, typography rõ cấp bậc, màu xanh cobalt làm điểm nhấn, hero có hình ảnh dự án hoặc minh họa mạch PCB CSS khi chưa có ảnh.
+- Bố cục Portfolio gồm hồ sơ cá nhân, dự án tiêu biểu, thư viện linh kiện, định hướng kỹ thuật và liên hệ. Dự án đầu tiên được trình bày dạng featured case study; các dự án còn lại theo lưới responsive.
+- Giữ dữ liệu động từ API công khai; chỉ hiển thị dự án/linh kiện đã bật public, link HTTPS hợp lệ và không hiển thị số lượng tồn kho.
+- Tìm kiếm Portfolio hỗ trợ bỏ dấu tiếng Việt và có thông báo khi không có kết quả.
+- Thiết kế lại form dự án và form linh kiện theo nhóm thu gọn: thông tin, Portfolio, quyền truy cập, thư viện kỹ thuật và ghi chú. Giữ nguyên các trường dữ liệu và tên field để tương thích hàm lưu hiện có.
+- Sửa kích thước checkbox trong form; trước đây selector input đặt width 100% cho checkbox nằm trong field, khiến checkbox và nhãn lệch xa nhau.
+- Thêm xem trước ảnh bìa dự án ngay khi dán URL HTTPS.
+- Modal có header/footer cố định, vùng nội dung cuộn riêng, hỗ trợ bàn phím và màn hình nhỏ.
+- Tinh chỉnh thẻ hoạt động kho gần đây để gọn, cân đối và dễ đọc.
+- Bump service worker cache sang V7 để tải đúng giao diện mới.
+
