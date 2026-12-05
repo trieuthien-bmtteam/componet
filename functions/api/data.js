@@ -18,13 +18,27 @@ function appendOnly(oldRows,newRows,label){
   return {rows:[...(oldRows||[]),...(newRows||[]).filter(x=>!oldMap.has(x.id))]};
 }
 function filterReadableState(data,session){
-  const out={...data};
+  const out={...data},isClient=session.user?.permissions?.accountType==="client";
   if(!hasPermission(session,"viewComponents")){out.components=[];out.stock=[];}
+  else if(!hasPermission(session,"viewStock"))out.stock=[];
   if(!hasPermission(session,"viewCategories"))out.categories=[];
   if(!hasPermission(session,"viewLocations"))out.locations=[];
   if(!hasPermission(session,"viewProjects")){out.projects=[];out.bom=[];}
+  else if(isClient){
+    const allowed=new Set(session.user?.projectIds||[]);
+    out.projects=(out.projects||[]).filter(p=>allowed.has(p.id)).map(p=>({...p,
+      bomUrl:p.shareBom===true&&hasPermission(session,"viewProjectFiles")?p.bomUrl:"",
+      links:(p.links||[]).filter(x=>x.visibility==="public"&&hasPermission(session,"viewProjectFiles")),
+      description:hasPermission(session,"viewProjectProgress")?p.description:"",
+      status:hasPermission(session,"viewProjectProgress")?p.status:""
+    }));
+    const ids=new Set(out.projects.map(p=>p.id));
+    out.bom=hasPermission(session,"viewProjectBom")?(out.bom||[]).filter(x=>ids.has(x.projectId)):[];
+    if(!hasPermission(session,"viewComponents")){out.components=[];out.stock=[];out.bom=[];}
+    else if(!hasPermission(session,"viewStock"))out.stock=[];
+  }
   if(!hasPermission(session,"viewHistory"))out.adjustments=[];
-  if(!hasPermission(session,"viewSettings"))out.settings={workspaceName:"THIEN COMPONENTS",lowStockDefault:3,publicBaseUrl:""};
+  if(!hasPermission(session,"viewSettings"))out.settings={workspaceName:"THIÊN ENGINEERING HUB",lowStockDefault:3,publicBaseUrl:""};
   return out;
 }
 function protectMemberUpdate(oldData,nextData,session){
