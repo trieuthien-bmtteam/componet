@@ -43,7 +43,7 @@
     $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
     $$("[data-action]").forEach(el=>{const key=ACTION_PERMISSION[el.dataset.action];if(key&&!can(key))el.hidden=true;});
     if(!can("performCount"))$$("#mainContent .count-input").forEach(el=>el.disabled=true);
-    if(!can("manageSettings"))["workspaceName","lowStockDefault","publicBaseUrl","portfolioEnabled","portfolioHeadline","portfolioIntro","portfolioAbout","portfolioContactUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});
+    if(!can("manageSettings"))["workspaceName","lowStockDefault","publicBaseUrl","portfolioEnabled","portfolioName","portfolioRole","portfolioLocation","portfolioEmail","portfolioAvatarUrl","portfolioHeroImageUrl","portfolioHeadline","portfolioIntro","portfolioAboutTitle","portfolioAbout","portfolioSkills","portfolioHighlights","portfolioExperience","portfolioEducation","portfolioCertifications","portfolioContactUrl","portfolioGithubUrl","portfolioLinkedinUrl","portfolioResumeUrl","portfolioCtaTitle","portfolioCtaText"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});
     if(!can("uploadFiles"))$$("#componentForm input[type=file]").forEach(el=>el.disabled=true);
     if(!can("deleteFiles"))$$("#componentForm [data-action='clear-component-field'],#componentForm [data-action='remove-component-image']").forEach(el=>el.hidden=true);
   }
@@ -262,11 +262,52 @@
       </div>
       <div class="card" style="padding:15px;margin-top:13px"><div class="sync-panel"><i class="ti ti-info-circle"></i><div><strong>Quy tắc bảo mật</strong><p>Repository Public chỉ chứa HTML, CSS, JavaScript và cấu hình triển khai. Không đặt JSON kho, PDF, hình ảnh riêng tư, mật khẩu, token hoặc dữ liệu tài khoản trong repository. Dữ liệu được bảo vệ bằng đăng nhập và API phía máy chủ.</p></div></div></div>`;
   }
+  function renderPortfolioSettings(){
+    if(currentUser?.role!=="admin")return "";
+    const s=db.settings||{};
+    const field=(id,label,value,placeholder="",type="text",hint="")=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value||"")}" placeholder="${esc(placeholder)}">${hint?`<small class="helper">${hint}</small>`:""}</div>`;
+    const area=(id,label,value,placeholder,rows=4,hint="")=>`<div class="field"><label for="${id}">${label}</label><textarea id="${id}" rows="${rows}" placeholder="${esc(placeholder)}">${esc(value||"")}</textarea>${hint?`<small class="helper">${hint}</small>`:""}</div>`;
+    const projectCount=(db.projects||[]).filter(x=>x.publicVisible===true).length;
+    const componentCount=(db.components||[]).filter(x=>x.publicVisible===true&&!x.archived).length;
+    return `<div class="card settings-card portfolio-studio-card">
+      <div class="portfolio-studio-heading"><div class="portfolio-studio-brand"><span class="portfolio-studio-icon">${icon("ti-world")}</span><div><span class="eyebrow">PERSONAL BRAND / CONTENT MANAGER</span><h3>Portfolio Studio</h3><p>Quản lý toàn bộ nội dung giới thiệu cá nhân, hình ảnh, kỹ năng và hồ sơ nghề nghiệp.</p></div></div><a class="btn btn-sm portfolio-studio-preview" href="?view=portfolio" target="_blank" rel="noopener noreferrer">${icon("ti-eye")} Xem bản công khai</a></div>
+      <label class="permission-option portfolio-enable"><input id="portfolioEnabled" type="checkbox" ${s.portfolioEnabled===true?"checked":""}> Bật chế độ khách / Portfolio công khai</label>
+      <div class="portfolio-studio-layout">
+        <div class="portfolio-studio-main">
+          <details class="portfolio-editor-section" open><summary><span class="portfolio-editor-number">01</span><span><strong>Hồ sơ cá nhân</strong><small>Tên, vai trò, địa điểm và hình ảnh nhận diện</small></span><i class="ti ti-chevron-down"></i></summary><div class="portfolio-editor-body">
+            <div class="form-grid">${field("portfolioName","Tên hiển thị",s.portfolioName,"Ví dụ: Triệu Thiên")}${field("portfolioRole","Vai trò / chức danh",s.portfolioRole,"Electronics & Embedded Systems")}${field("portfolioLocation","Địa điểm",s.portfolioLocation,"TP. Hồ Chí Minh, Việt Nam")}${field("portfolioEmail","Email liên hệ",s.portfolioEmail,"name@example.com","email")}</div>
+            <div class="form-grid">${field("portfolioAvatarUrl","Ảnh đại diện · URL HTTPS",s.portfolioAvatarUrl,"https://.../avatar.jpg","url")}${field("portfolioHeroImageUrl","Ảnh Hero · URL HTTPS",s.portfolioHeroImageUrl,"https://.../hero.jpg","url")}</div>
+          </div></details>
+          <details class="portfolio-editor-section" open><summary><span class="portfolio-editor-number">02</span><span><strong>Giới thiệu & định hướng</strong><small>Thông điệp chính xuất hiện ở màn hình đầu tiên</small></span><i class="ti ti-chevron-down"></i></summary><div class="portfolio-editor-body">
+            ${field("portfolioHeadline","Tiêu đề chính",s.portfolioHeadline||"Electronics · Embedded Systems · Engineering","Một câu thể hiện lĩnh vực của bạn")}
+            ${area("portfolioIntro","Lời giới thiệu ngắn",s.portfolioIntro,"Giới thiệu ngắn gọn về bạn và điều bạn đang xây dựng...",3,"Nên viết 2–3 câu, dễ đọc trên điện thoại.")}
+            ${field("portfolioAboutTitle","Tiêu đề phần giới thiệu",s.portfolioAboutTitle||"Định hướng kỹ thuật","Ví dụ: Tôi thích biến ý tưởng thành sản phẩm")}
+            ${area("portfolioAbout","Giới thiệu bản thân",s.portfolioAbout,"Hành trình học tập, lĩnh vực quan tâm, cách tiếp cận kỹ thuật và mục tiêu...",5)}
+          </div></details>
+          <details class="portfolio-editor-section"><summary><span class="portfolio-editor-number">03</span><span><strong>Kỹ năng & điểm nổi bật</strong><small>Các lĩnh vực chuyên môn và thành tựu có thể công khai</small></span><i class="ti ti-chevron-down"></i></summary><div class="portfolio-editor-body">
+            ${area("portfolioSkills","Kỹ năng / lĩnh vực quan tâm",s.portfolioSkills,"PCB Design\nESP32 / STM32\nEmbedded Systems\nIoT / Automation",5,"Mỗi dòng một kỹ năng. Các công nghệ từ dự án công khai cũng được tự động tổng hợp.")}
+            ${area("portfolioHighlights","Điểm nổi bật / thành tựu",s.portfolioHighlights,"Thiết kế và chế tạo sản phẩm...\nTham gia cuộc thi / nghiên cứu...",4,"Mỗi dòng một thành tựu hoặc hoạt động. Không nhập số liệu chưa được xác minh.")}
+          </div></details>
+          <details class="portfolio-editor-section"><summary><span class="portfolio-editor-number">04</span><span><strong>Kinh nghiệm & học vấn</strong><small>Dòng thời gian học tập, hoạt động và kinh nghiệm</small></span><i class="ti ti-chevron-down"></i></summary><div class="portfolio-editor-body">
+            ${area("portfolioExperience","Kinh nghiệm / hoạt động",s.portfolioExperience,"Vai trò | Đơn vị | Thời gian | Mô tả\nThành viên kỹ thuật | CLB ... | 2025–2026 | ...",5,"Mỗi dòng theo mẫu: Vai trò | Đơn vị | Thời gian | Mô tả. Có thể bỏ trống phần không có.")}
+            ${area("portfolioEducation","Học vấn",s.portfolioEducation,"Chuyên ngành | Trường | Thời gian | Mô tả",4,"Mỗi dòng theo mẫu: Chuyên ngành | Trường | Thời gian | Mô tả.")}
+            ${area("portfolioCertifications","Chứng chỉ / giải thưởng",s.portfolioCertifications,"Tên chứng chỉ hoặc giải thưởng | Năm",4,"Mỗi dòng một chứng chỉ, giải thưởng hoặc hoạt động đã xác nhận.")}
+          </div></details>
+          <details class="portfolio-editor-section"><summary><span class="portfolio-editor-number">05</span><span><strong>Liên kết & lời mời kết nối</strong><small>GitHub, LinkedIn, CV và thông tin liên hệ</small></span><i class="ti ti-chevron-down"></i></summary><div class="portfolio-editor-body">
+            <div class="form-grid">${field("portfolioContactUrl","Website / liên hệ",s.portfolioContactUrl,"https://...","url")}${field("portfolioGithubUrl","GitHub",s.portfolioGithubUrl,"https://github.com/...","url")}${field("portfolioLinkedinUrl","LinkedIn",s.portfolioLinkedinUrl,"https://linkedin.com/in/...","url")}${field("portfolioResumeUrl","CV / Resume",s.portfolioResumeUrl,"https://.../resume.pdf","url")}</div>
+            ${field("portfolioCtaTitle","Tiêu đề khu vực liên hệ",s.portfolioCtaTitle||"Cùng tạo ra sản phẩm tiếp theo.","Tiêu đề lời mời kết nối")}
+            ${area("portfolioCtaText","Lời mời kết nối",s.portfolioCtaText,"Mở lời mời trao đổi về dự án, kỹ thuật hoặc cơ hội hợp tác...",3)}
+          </div></details>
+        </div>
+        <aside class="portfolio-studio-side"><div class="portfolio-publish-card"><span class="portfolio-publish-kicker">PUBLISH STATUS</span><h4>Trang Portfolio</h4><div class="portfolio-publish-state ${s.portfolioEnabled===true?"is-live":""}"><span></span><strong>${s.portfolioEnabled===true?"Đang công khai":"Đang ẩn với khách"}</strong></div><div class="portfolio-publish-stats"><div><strong>${projectCount}</strong><span>Dự án được bật</span></div><div><strong>${componentCount}</strong><span>Linh kiện được bật</span></div></div><p>Chỉ dữ liệu được đánh dấu công khai mới xuất hiện. Mô tả nội bộ, tồn kho, tài khoản và lịch sử không được gửi tới khách.</p><a class="btn btn-primary" href="?view=portfolio" target="_blank" rel="noopener noreferrer">${icon("ti-external-link")} Mở Portfolio khách</a></div><div class="portfolio-publish-note"><i class="ti ti-info-circle"></i><span>Ảnh và tài liệu cần dùng URL HTTPS. Quyền truy cập file vẫn do GitHub, Drive hoặc dịch vụ lưu trữ quản lý.</span></div></aside>
+      </div>
+    </div>`;
+  }
   function renderSettings(){
     return `${header("PREFERENCES","Cài đặt","Đổi tên website, cấu hình workspace và giao diện.",writable()&&can("manageSettings")?btn("Lưu cài đặt","ti-device-floppy","save-settings",true):"")}
       <div class="settings-grid">
         <div class="card settings-card"><h3>Workspace</h3><p>Tên không gian quản lý.</p><div class="field"><label>Tên website / workspace</label><input id="workspaceName" value="${esc(db.settings.workspaceName||"THIÊN ENGINEERING HUB")}" placeholder="THIÊN ENGINEERING HUB"><span class="helper">Tên này hiển thị ở logo, tiêu đề tab và khu vực đăng nhập.</span></div></div>
-        <div class="card settings-card portfolio-settings-card"><div class="portfolio-settings-head"><span class="portfolio-settings-icon">${icon("ti-world")}</span><div><h3>Portfolio công khai</h3><p>Chọn nội dung được xem mà không cần đăng nhập. Chỉ dự án bật công khai mới xuất hiện.</p></div></div><label class="permission-option portfolio-enable"><input id="portfolioEnabled" type="checkbox" ${db.settings.portfolioEnabled===true?"checked":""}> Bật chế độ khách / Portfolio công khai</label><div class="field"><label>Tiêu đề trang giới thiệu</label><input id="portfolioHeadline" value="${esc(db.settings.portfolioHeadline||"Electronics · Embedded Systems · Engineering")}"></div><div class="field"><label>Lời giới thiệu</label><textarea id="portfolioIntro" rows="3">${esc(db.settings.portfolioIntro||"")}</textarea></div><div class="field"><label>Giới thiệu bản thân / định hướng kỹ thuật</label><textarea id="portfolioAbout" rows="4" placeholder="Giới thiệu ngắn về bản thân, lĩnh vực quan tâm, kỹ năng...">${esc(db.settings.portfolioAbout||"")}</textarea></div><div class="field"><label>Link liên hệ (tùy chọn)</label><input id="portfolioContactUrl" type="url" value="${esc(db.settings.portfolioContactUrl||"")}" placeholder="https://github.com/username hoặc trang liên hệ"></div><span class="helper">Lưu cài đặt, sau đó bật “Hiển thị trong Portfolio công khai” ở từng dự án muốn giới thiệu.</span></div>
+        ${renderPortfolioSettings()}
         <div class="card settings-card"><h3>Cảnh báo tồn kho</h3><p>Ngưỡng mặc định nếu linh kiện chưa có ngưỡng riêng.</p><div class="field"><label>Số lượng tối thiểu</label><input id="lowStockDefault" type="number" min="0" value="${Number(db.settings.lowStockDefault??3)}"></div></div>
         <div class="card settings-card"><h3>Đường dẫn public cho QR</h3><p>Dán URL website Cloudflare Pages sau khi triển khai. QR sẽ mở đúng linh kiện trên thiết bị khác.</p><div class="field"><label>URL website</label><input id="publicBaseUrl" type="url" value="${esc(db.settings.publicBaseUrl||"")}" placeholder="https://ten-du-an.pages.dev/"></div></div>
         <div class="card settings-card"><h3>Giao diện & bố cục</h3><p>Tùy chỉnh font chữ, cỡ chữ, tỷ lệ giao diện, độ rộng thanh bên và vùng làm việc. Các thiết lập chỉ lưu trên thiết bị này.</p>
@@ -332,7 +373,7 @@
     if(!page){$("#mainContent").innerHTML=header("ACCESS","Chưa được cấp quyền","Liên hệ quản trị viên để được cấp quyền truy cập các khu vực cần thiết.");updateModeUI();applyPermissionVisibility();return;}
     const main=$("#mainContent"),pageChanged=renderedPage!==page;
     main.innerHTML=(map[page]||renderDashboard)();
-    if(pageChanged){main.classList.remove("workspace-page-enter");void main.offsetWidth;main.classList.add("workspace-page-enter");const cleanup=event=>{if(event.target!==main)return;main.classList.remove("workspace-page-enter");main.removeEventListener("animationend",cleanup);};main.addEventListener("animationend",cleanup);}
+    if(pageChanged&&typeof main.animate==="function"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){main.getAnimations().forEach(animation=>animation.cancel());main.animate([{opacity:0,transform:"translate3d(0,8px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],{duration:190,easing:"cubic-bezier(.2,.75,.25,1)"});}
     renderedPage=page;
     updateModeUI();applyPermissionVisibility();
   }
@@ -673,7 +714,7 @@
       <details class="editor-section" open><summary><span class="editor-section-icon editor-section-public">${icon("ti-world")}</span><span class="editor-section-copy"><strong>Hiển thị trên Portfolio</strong><small>Nội dung khách truy cập có thể xem công khai</small></span><i class="ti ti-chevron-down editor-chevron"></i></summary><div class="editor-section-body">
         <label class="editor-toggle editor-toggle-featured"><input type="checkbox" name="publicVisible" ${p?.publicVisible===true?"checked":""}><span class="editor-toggle-ui"></span><span class="editor-toggle-copy"><strong>Công khai dự án này</strong><small>Bật để đưa dự án lên trang Portfolio. Dữ liệu nội bộ và số liệu kho không được công khai.</small></span></label>
         <div class="field"><label>Tên hiển thị</label><input name="publicTitle" value="${esc(p?.publicTitle||"")}" placeholder="Để trống để sử dụng tên dự án"></div>
-        <div class="field"><label>Mô tả giới thiệu</label><textarea name="publicDescription" rows="4" placeholder="Mô tả bài toán, giải pháp, chức năng nổi bật và kết quả...">${esc(p?.publicDescription||"")}</textarea><small class="helper">Nên viết 2–4 câu, tập trung vào sản phẩm thực tế và vai trò kỹ thuật.</small></div>
+        <div class="field"><label>Mô tả giới thiệu</label><textarea name="publicDescription" rows="4" placeholder="Mô tả bài toán, giải pháp, chức năng nổi bật và kết quả...">${esc(p?.publicDescription||"")}</textarea><small class="helper">Nên viết 2–4 câu, tập trung vào sản phẩm thực tế và vai trò kỹ thuật.</small></div>\n         <div class="form-grid"><div class="field"><label>Vai trò của bạn</label><input name="publicRole" value="${esc(p?.publicRole||"")}" placeholder="Thiết kế phần cứng / Firmware / Tích hợp hệ thống"></div><div class="field"><label>Loại dự án</label><input name="publicCategory" value="${esc(p?.publicCategory||"")}" placeholder="Embedded · IoT · Automation"></div></div>\n         <div class="field"><label>Bài toán / mục tiêu</label><textarea name="publicChallenge" rows="2" placeholder="Dự án giải quyết vấn đề gì?">${esc(p?.publicChallenge||"")}</textarea></div>\n         <div class="field"><label>Giải pháp kỹ thuật</label><textarea name="publicSolution" rows="3" placeholder="Kiến trúc, thiết kế và cách triển khai...">${esc(p?.publicSolution||"")}</textarea></div>\n         <div class="field"><label>Kết quả / điểm nổi bật</label><textarea name="publicOutcome" rows="2" placeholder="Kết quả đã đạt được, trạng thái thực tế hoặc bài học...">${esc(p?.publicOutcome||"")}</textarea></div>
         <div class="form-grid"><div class="field"><label>Ảnh bìa dự án · URL HTTPS</label><input name="coverUrl" type="url" value="${esc(p?.coverUrl||"")}" placeholder="https://.../cover.jpg"><small class="helper">Nên dùng ảnh ngang tỷ lệ 16:9.</small><div class="editor-cover-preview" id="projectCoverPreview">${coverPreview?`<img src="${esc(coverPreview)}" alt="Xem trước ảnh bìa">`:`<span><i class="ti ti-photo"></i> Dán URL để xem trước ảnh bìa</span>`}</div></div><div class="field"><label>Năm thực hiện</label><input name="publicYear" value="${esc(p?.publicYear||"")}" placeholder="2026"></div></div>
         <div class="field"><label>Công nghệ / kỹ năng</label><input name="technologies" value="${esc((p?.technologies||[]).join(", "))}" placeholder="ESP32, Altium Designer, PCB, IoT"><small class="helper">Phân cách bằng dấu phẩy. Mỗi mục sẽ hiển thị thành một thẻ.</small></div>
       </div></details>
@@ -693,7 +734,7 @@
     if(bomUrl&&!/^https:\/\//i.test(bomUrl)){toast("Link BOM không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
     if(coverUrl&&!/^https:\/\//i.test(coverUrl)){toast("Ảnh bìa không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
     for(const line of lines){const parts=line.split("|").map(x=>x.trim());if(parts.length<2||!/^https:\/\//i.test(parts[1])){toast("Liên kết không hợp lệ",line,"error");return;}links.push({id:uid("lnk"),label:parts[0]||"Tài liệu",url:parts[1],visibility:(parts[2]||"internal").toLowerCase()==="public"?"public":"internal",type:"Tài liệu"});}
-    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),updatedAt:now(),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",shareBomPublic:fd.get("shareBomPublic")==="on",links,publicVisible:fd.get("publicVisible")==="on",publicTitle:String(fd.get("publicTitle")||"").trim(),publicDescription:String(fd.get("publicDescription")||"").trim(),coverUrl,publicYear:String(fd.get("publicYear")||"").trim(),technologies:String(fd.get("technologies")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,12)};
+    const d={name:fd.get("name"),description:fd.get("description"),status:fd.get("status"),updatedAt:now(),progress:Math.max(0,Math.min(100,Number(fd.get("progress")||0))),bomUrl,shareBom:fd.get("shareBom")==="on",shareBomPublic:fd.get("shareBomPublic")==="on",links,publicVisible:fd.get("publicVisible")==="on",publicTitle:String(fd.get("publicTitle")||"").trim(),publicDescription:String(fd.get("publicDescription")||"").trim(),publicRole:String(fd.get("publicRole")||"").trim(),publicCategory:String(fd.get("publicCategory")||"").trim(),publicChallenge:String(fd.get("publicChallenge")||"").trim(),publicSolution:String(fd.get("publicSolution")||"").trim(),publicOutcome:String(fd.get("publicOutcome")||"").trim(),coverUrl,publicYear:String(fd.get("publicYear")||"").trim(),technologies:String(fd.get("technologies")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,12)};
     if(id)Object.assign(project(id),d);else db.projects.push({id:uid("prj"),...d,color:COLORS[db.projects.length%COLORS.length]});
     if(await persist("Đã lưu dự án")){closeModal();render();}
   }
@@ -816,12 +857,20 @@
     db.settings.workspaceName=$("#workspaceName").value.trim()||"THIÊN ENGINEERING HUB";
     db.settings.lowStockDefault=Math.max(0,Number($("#lowStockDefault").value||0));
     db.settings.publicBaseUrl=$("#publicBaseUrl").value.trim();
-    db.settings.portfolioEnabled=$("#portfolioEnabled").checked;
-    db.settings.portfolioHeadline=$("#portfolioHeadline").value.trim();
-    db.settings.portfolioIntro=$("#portfolioIntro").value.trim();
-    db.settings.portfolioAbout=$("#portfolioAbout").value.trim();
-    db.settings.portfolioContactUrl=$("#portfolioContactUrl").value.trim();
-    if(db.settings.portfolioContactUrl&&!/^https:\/\//i.test(db.settings.portfolioContactUrl)){toast("Link liên hệ không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
+    if(currentUser?.role==="admin"){
+      const urlFields=["portfolioContactUrl","portfolioAvatarUrl","portfolioHeroImageUrl","portfolioGithubUrl","portfolioLinkedinUrl","portfolioResumeUrl"];
+      for(const key of urlFields){
+        const el=$("#"+key),value=el?.value.trim()||"";
+        if(value&&!safeGitHubBomUrl(value)){toast("Liên kết không hợp lệ",key+" chỉ chấp nhận URL HTTPS.","error");return;}
+        db.settings[key]=value?safeGitHubBomUrl(value):"";
+      }
+      const email=$("#portfolioEmail")?.value.trim()||"";
+      if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast("Email không hợp lệ","Kiểm tra lại địa chỉ email liên hệ.","error");return;}
+      db.settings.portfolioEmail=email;
+      db.settings.portfolioEnabled=$("#portfolioEnabled")?.checked===true;
+      const textFields=["portfolioName","portfolioRole","portfolioLocation","portfolioHeadline","portfolioIntro","portfolioAboutTitle","portfolioAbout","portfolioSkills","portfolioHighlights","portfolioExperience","portfolioEducation","portfolioCertifications","portfolioCtaTitle","portfolioCtaText"];
+      for(const key of textFields){const el=$("#"+key);db.settings[key]=el?.value.trim()||"";}
+    }
     if(await persist("Đã lưu cài đặt")){updateBrand();render();}
   }
   function toggleTheme(){
@@ -1004,7 +1053,7 @@
   }
   $("#themeToggle").addEventListener("click",toggleTheme);$("#refreshData").addEventListener("click",refreshData);
   $("#logoutButton").addEventListener("click",()=>{if(confirm("Đăng xuất khỏi THIÊN ENGINEERING HUB trên thiết bị này?"))ThienAuth.logout();});
-  $("#helpButton").addEventListener("click",()=>modal("Hướng dẫn sử dụng V6","Tài khoản + Cloudflare D1/R2",`<div class="activity-list">
+  $("#helpButton").addEventListener("click",()=>modal("Hướng dẫn sử dụng V8","Tài khoản + Cloudflare D1/R2",`<div class="activity-list">
     <div class="activity-item"><div class="activity-icon blue">${icon("ti-folder-open")}</div><div class="activity-copy"><strong>Máy chính: khởi tạo quản trị viên</strong><span>Nhập mã BOOTSTRAP_SECRET chỉ một lần, tạo tài khoản admin rồi dùng mục Tài khoản & thiết bị để cấp tài khoản khác.</span></div></div>
     <div class="activity-item"><div class="activity-icon green">${icon("ti-adjustments")}</div><div class="activity-copy"><strong>Quản lý số lượng</strong><span>Điều chỉnh tăng, giảm, đặt lại hoặc chuyển vị trí. Mỗi thay đổi được lưu trong nhật ký kho trên D1.</span></div></div>
     <div class="activity-item"><div class="activity-icon cyan">${icon("ti-list-check")}</div><div class="activity-copy"><strong>BOM dự án</strong><span>Khai báo nhu cầu. Chỉ khi xác nhận sử dụng BOM thì tồn kho mới giảm.</span></div></div>
