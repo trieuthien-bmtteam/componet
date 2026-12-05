@@ -35,6 +35,11 @@ export function normalizePermissions(value){
   if(out.performCount)out.viewCount=true;
   if(out.backupData)out.viewData=true;
   if(out.manageSettings)out.viewSettings=true;
+  if(out.accountType==="client"){
+    out.viewDashboard=true;
+    out.viewProjects=true;
+    for(const key of ["editComponents","deleteComponents","adjustStock","manageCategories","deleteCategories","manageLocations","deleteLocations","manageProjects","deleteProjects","manageBom","consumeBom","uploadFiles","deleteFiles","performCount","backupData","viewData","viewSettings","manageSettings","viewCount","viewHistory","viewLocations"])out[key]=false;
+  }
   return out;
 }
 export async function loadUserPermissions(env,userId,role){
