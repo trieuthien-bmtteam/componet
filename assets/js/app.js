@@ -536,10 +536,40 @@
     modal("Chi tiết linh kiện","Thông số kỹ thuật, tồn kho theo vị trí và tài liệu.",body,foot,true);
   }
 
+
+  const CATEGORY_ICON_OPTIONS=[
+    ["ti-cpu","Vi điều khiển"],["ti-circuit-battery","Mạch nguồn"],["ti-battery","Pin"],["ti-battery-charging","Sạc pin"],
+    ["ti-bolt","Điện áp"],["ti-plug","Đầu nối"],["ti-usb","USB"],["ti-wifi","Wi-Fi"],["ti-bluetooth","Bluetooth"],["ti-antenna","Ăng-ten"],
+    ["ti-router","Mạng"],["ti-device-desktop","Thiết bị"],["ti-device-mobile","Di động"],["ti-server","Máy chủ"],["ti-database","Cơ sở dữ liệu"],["ti-memory-stick","Bộ nhớ"],
+    ["ti-box","Linh kiện"],["ti-package","Gói linh kiện"],["ti-layers","Module"],["ti-puzzle","Khối chức năng"],["ti-settings","Cấu hình"],["ti-tools","Dụng cụ"],
+    ["ti-wrench","Sửa chữa"],["ti-screwdriver","Tua vít"],["ti-gauge","Đồng hồ đo"],["ti-thermometer","Nhiệt độ"],["ti-bulb","Bóng đèn"],["ti-lightbulb","Ý tưởng"],
+    ["ti-resistor","Điện trở"],["ti-circuit-resistor","Điện trở mạch"],["ti-circuit-capacitor","Tụ điện"],["ti-circuit-inductor","Cuộn cảm"],
+    ["ti-wave-sine","Tín hiệu"],["ti-activity","Hoạt động"],["ti-chart-bar","Thống kê"],["ti-file-description","Datasheet"],["ti-book","Tài liệu"],
+    ["ti-folder","Thư mục"],["ti-photo","Hình ảnh"],["ti-camera","Camera"],["ti-printer","In ấn"],["ti-magnet","Nam châm"],["ti-flask","Thí nghiệm"],
+    ["ti-robot","Robot"],["ti-code","Lập trình"],["ti-terminal","Terminal"],["ti-microscope","Kỹ thuật"],["ti-ruler","Kích thước"],
+    ["ti-home","Nhà"],["ti-building-warehouse","Kho"],["ti-archive","Lưu trữ"],["ti-tag","Nhãn"],["ti-category","Danh mục"]
+  ];
+  function categoryIconPicker(selected="ti-box",color="#5875ed"){
+    const current=CATEGORY_ICON_OPTIONS.find(x=>x[0]===selected);
+    const label=current?.[1]||"Icon tùy chỉnh";
+    return `<div class="category-icon-picker">
+      <input type="hidden" name="icon" id="categoryIconValue" value="${esc(selected)}">
+      <div class="category-icon-selected">
+        <span class="category-icon-preview" id="categoryIconPreview" style="background:${color}20;color:${color}">${icon(selected)}</span>
+        <span class="category-icon-meta"><strong id="categoryIconName">${esc(selected)}</strong><small id="categoryIconLabel">${esc(label)}</small></span>
+        <span class="category-icon-check"><i class="ti ti-check"></i></span>
+      </div>
+      <div class="category-icon-search"><i class="ti ti-search"></i><input type="search" id="categoryIconSearch" placeholder="Tìm icon: CPU, pin, nguồn, Wi-Fi..." autocomplete="off"></div>
+      <div class="category-icon-grid" id="categoryIconGrid">${CATEGORY_ICON_OPTIONS.map(([name,text])=>`<button type="button" class="category-icon-option ${name===selected?"selected":""}" data-action="select-category-icon" data-icon="${name}" data-label="${esc(text)}" title="${esc(text)}"><i class="ti ${name}"></i><span>${esc(text)}</span></button>`).join("")}</div>
+      <div class="category-icon-empty" id="categoryIconEmpty" hidden>Không tìm thấy icon phù hợp. Thử từ khóa khác.</div>
+      <div class="category-icon-footer"><span id="categoryIconCount">${CATEGORY_ICON_OPTIONS.length} biểu tượng</span><a href="https://tabler.io/icons" target="_blank" rel="noopener">Xem toàn bộ thư viện Tabler <i class="ti ti-external-link"></i></a></div>
+    </div>`;
+  }
   function openCategoryForm(id=null){
     if(!requireWrite())return;const c=id?category(id):null;
-    const body=`<form id="categoryForm" data-id="${id||""}"><div class="form-grid"><div class="field"><label>Tên danh mục *</label><input name="name" required value="${esc(c?.name||"")}" placeholder="VD: IC nguồn"></div><div class="field"><label>Slug</label><input name="slug" value="${esc(c?.slug||"custom")}" placeholder="ic-nguon"></div></div><div class="field"><label>Mô tả</label><textarea name="description">${esc(c?.description||"")}</textarea></div><div class="form-grid"><div class="field"><label>Icon Tabler</label><input name="icon" value="${esc(c?.icon||"ti-box")}"></div><div class="field"><label>Màu nhận diện</label><input name="color" type="color" value="${c?.color||"#5875ed"}" style="height:36px;padding:3px"></div></div><div class="field"><label>Trường thông số kỹ thuật (mỗi dòng một trường)</label><textarea name="specFields">${esc((c?.specFields||[]).join("\n"))}</textarea></div></form>`;
-    modal(c?"Sửa danh mục":"Thêm danh mục","Cấu hình các trường thông số riêng cho loại linh kiện.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-category">Lưu danh mục</button>`);
+    const color=c?.color||"#5875ed";
+    const body=`<form id="categoryForm" data-id="${id||""}"><div class="form-grid"><div class="field"><label>Tên danh mục *</label><input name="name" required value="${esc(c?.name||"")}" placeholder="VD: IC nguồn"></div><div class="field"><label>Slug</label><input name="slug" value="${esc(c?.slug||"custom")}" placeholder="ic-nguon"></div></div><div class="field"><label>Mô tả</label><textarea name="description">${esc(c?.description||"")}</textarea></div><div class="form-grid category-appearance-grid"><div class="field"><label>Biểu tượng danh mục</label>${categoryIconPicker(c?.icon||"ti-box",color)}</div><div class="field"><label>Màu nhận diện</label><div class="category-color-control"><input id="categoryColor" name="color" type="color" value="${color}" style="height:40px;padding:3px"><span>Chọn màu đại diện. Xem trước icon bên trái.</span></div></div></div><div class="field"><label>Trường thông số kỹ thuật (mỗi dòng một trường)</label><textarea name="specFields">${esc((c?.specFields||[]).join("\\n"))}</textarea></div></form>`;
+    modal(c?"Sửa danh mục":"Thêm danh mục","Tìm kiếm, chọn biểu tượng và xem trước màu sắc trước khi lưu.",body,`<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="save-category">Lưu danh mục</button>`);
   }
   async function saveCategory(){
     const f=$("#categoryForm");if(!f.reportValidity())return;const fd=new FormData(f),id=f.dataset.id;
@@ -720,6 +750,7 @@
     const action=e.target.closest("[data-action]");
     if(action){
       const a=action.dataset.action,id=action.dataset.id;
+      const required=ACTION_PERMISSION[a];if(required&&!can(required)){toast("Không đủ quyền","Admin chưa cấp quyền thực hiện thao tác này.","error");return;}
       switch(a){
         case "close":closeModal();break;
         case "goto-count":setPage("count");break;
@@ -769,6 +800,16 @@
         case "migrate-legacy-files":migrateLegacyFiles();break;
         case "add-category":openCategoryForm();break;
         case "edit-category":openCategoryForm(id);break;
+        case "select-category-icon":{
+          const name=action.dataset.icon,label=action.dataset.label||name;
+          const value=$("#categoryIconValue"),preview=$("#categoryIconPreview"),nameEl=$("#categoryIconName"),labelEl=$("#categoryIconLabel");
+          if(value)value.value=name;
+          if(preview)preview.innerHTML=icon(name);
+          if(nameEl)nameEl.textContent=name;
+          if(labelEl)labelEl.textContent=label;
+          $("#categoryIconGrid .category-icon-option").forEach(x=>x.classList.toggle("selected",x===action));
+          break;
+        }
         case "save-category":saveCategory();break;
         case "add-location":openLocationForm();break;
         case "edit-location":openLocationForm(id);break;
@@ -810,6 +851,15 @@
   });
   document.addEventListener("submit",e=>{e.preventDefault();});
   document.addEventListener("input",e=>{
+    if(e.target.id==="categoryIconSearch"){
+      const q=e.target.value.trim().toLocaleLowerCase("vi");let visible=0;
+      $("#categoryIconGrid .category-icon-option").forEach(btn=>{const match=(btn.dataset.icon+" "+btn.dataset.label).toLocaleLowerCase("vi").includes(q);btn.hidden=!match;if(match)visible++;});
+      const empty=$("#categoryIconEmpty"),count=$("#categoryIconCount");if(empty)empty.hidden=visible!==0;
+      if(count)count.textContent=q?`${visible}/${CATEGORY_ICON_OPTIONS.length} biểu tượng`:`${CATEGORY_ICON_OPTIONS.length} biểu tượng`;
+    }
+    if(e.target.id==="categoryColor"){
+      const preview=$("#categoryIconPreview");if(preview){preview.style.color=e.target.value;preview.style.background=e.target.value+"20";}
+    }
     if(e.target.id==="uiZoom"){uiPrefs.zoom=Number(e.target.value);applyUiPrefs();$("#uiZoomValue").textContent=uiPrefs.zoom+"%";}
     if(e.target.id==="fontSize"){uiPrefs.fontSize=Number(e.target.value);applyUiPrefs();$("#fontSizeValue").textContent=uiPrefs.fontSize+"%";}
     if(e.target.id==="sidebarWidth"){uiPrefs.sidebar=Number(e.target.value);applyUiPrefs();$("#sidebarWidthValue").textContent=uiPrefs.sidebar+"px";}
