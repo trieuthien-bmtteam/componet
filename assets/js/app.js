@@ -166,8 +166,8 @@
     const specs=Object.entries(c.specs&&typeof c.specs==="object"?c.specs:{}).flat();
     const searchable=[
       c.code,c.name,c.value,c.package,c.manufacturer,c.mpn,c.unit,c.notes,
-      category(c.categoryId).name,...specs,...(c.alternatives||[]),
-      c.datasheet,c.footprint,c.symbol,c.model3d,...(c.images||[])
+      category(c.categoryId).name,...specs,...(Array.isArray(c.alternatives)?c.alternatives:[]),
+      c.datasheet,c.footprint,c.symbol,c.model3d,...(Array.isArray(c.images)?c.images:[])
     ].map(normalizeInventorySearch).join(" ");
     return searchable.includes(query);
   }
@@ -280,7 +280,7 @@
           <span class="helper">Mẹo: có thể kéo cạnh phải của thanh điều hướng để thay đổi độ rộng trực tiếp.</span>
         </div>
         <div class="card settings-card"><h3>PWA & Offline</h3><p>Có thể cài website lên màn hình chính. Giao diện được cache; dữ liệu kho và tài liệu cần kết nối Internet và phiên đăng nhập còn hiệu lực.</p><span class="tag tag-green">PWA enabled</span></div>
-        <div class="card settings-card"><h3>Kiến trúc lưu trữ</h3><p>Cloudflare D1 lưu dữ liệu quản lý và tài khoản. Datasheet, BOM, hình ảnh và tài liệu kỹ thuật được gắn bằng URL do Admin lựa chọn; website không tải các file này vào database.</p><span class="tag tag-green">V5 · Private workspace + Public portfolio</span></div>
+        <div class="card settings-card"><h3>Kiến trúc lưu trữ</h3><p>Cloudflare D1 lưu dữ liệu quản lý và tài khoản. Datasheet, BOM, hình ảnh và tài liệu kỹ thuật được gắn bằng URL do Admin lựa chọn; website không tải các file này vào database.</p><span class="tag tag-green">V6 · Hybrid portfolio + inventory workspace</span></div>
       </div>`;
   }
 
@@ -736,14 +736,14 @@
     $("#labelSize").addEventListener("change",e=>{$("#printLabel").style.width=e.target.value==="small"?"260px":e.target.value==="medium"?"320px":"390px";});
   }
   function openScanner(){
-    modal("Quét mã QR","Cho phép camera để quét tem linh kiện.",`<div id="reader" class="scan-frame"></div><p class="helper" style="margin-top:10px">QR do Thien Components tạo sẽ mở trực tiếp trang chi tiết linh kiện. Nếu QR chứa mã nội bộ, hệ thống cũng sẽ tìm theo mã.</p>`,`<button class="btn" data-action="close">Đóng</button>`);
+    modal("Quét mã QR","Cho phép camera để quét tem linh kiện.",`<div id="reader" class="scan-frame"></div><p class="helper" style="margin-top:10px">QR do THIÊN ENGINEERING HUB tạo sẽ mở trực tiếp trang chi tiết linh kiện. Nếu QR chứa mã nội bộ, hệ thống cũng sẽ tìm theo mã.</p>`,`<button class="btn" data-action="close">Đóng</button>`);
     if(window.Html5Qrcode){
       scanner=new Html5Qrcode("reader");
       scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:220,height:220}},text=>{
         let id=null;try{const u=new URL(text);id=u.searchParams.get("component");}catch(e){}
         if(!id&&text.startsWith("THIEN-COMPONENT|")){const code=text.split("|")[1];id=componentByCode(code)?.id;}
         if(!id)id=componentByCode(text)?.id;
-        if(id){stopScanner();closeModal();viewComponent(id);}else toast("Không nhận diện được QR","Mã không thuộc Thien Components.","error");
+        if(id){stopScanner();closeModal();viewComponent(id);}else toast("Không nhận diện được QR","Mã không thuộc THIÊN ENGINEERING HUB.","error");
       }).catch(e=>toast("Không mở được camera",String(e),"error"));
     }else toast("Thiếu thư viện QR scanner","Kiểm tra kết nối Internet để tải thư viện.","error");
   }
@@ -974,8 +974,8 @@
     });
   }
   $("#themeToggle").addEventListener("click",toggleTheme);$("#refreshData").addEventListener("click",refreshData);
-  $("#logoutButton").addEventListener("click",()=>{if(confirm("Đăng xuất khỏi Thien Components trên thiết bị này?"))ThienAuth.logout();});
-  $("#helpButton").addEventListener("click",()=>modal("Hướng dẫn sử dụng V3","Tài khoản + Cloudflare D1/R2",`<div class="activity-list">
+  $("#logoutButton").addEventListener("click",()=>{if(confirm("Đăng xuất khỏi THIÊN ENGINEERING HUB trên thiết bị này?"))ThienAuth.logout();});
+  $("#helpButton").addEventListener("click",()=>modal("Hướng dẫn sử dụng V6","Tài khoản + Cloudflare D1/R2",`<div class="activity-list">
     <div class="activity-item"><div class="activity-icon blue">${icon("ti-folder-open")}</div><div class="activity-copy"><strong>Máy chính: khởi tạo quản trị viên</strong><span>Nhập mã BOOTSTRAP_SECRET chỉ một lần, tạo tài khoản admin rồi dùng mục Tài khoản & thiết bị để cấp tài khoản khác.</span></div></div>
     <div class="activity-item"><div class="activity-icon green">${icon("ti-adjustments")}</div><div class="activity-copy"><strong>Quản lý số lượng</strong><span>Điều chỉnh tăng, giảm, đặt lại hoặc chuyển vị trí. Mỗi thay đổi được lưu trong nhật ký kho trên D1.</span></div></div>
     <div class="activity-item"><div class="activity-icon cyan">${icon("ti-list-check")}</div><div class="activity-copy"><strong>BOM dự án</strong><span>Khai báo nhu cầu. Chỉ khi xác nhận sử dụng BOM thì tồn kho mới giảm.</span></div></div>
