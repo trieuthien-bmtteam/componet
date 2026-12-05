@@ -71,7 +71,8 @@ function protectMemberUpdate(oldData,nextData,session){
   else{const e=checkList(oldData.categories,next.categories,"manageCategories","manageCategories","deleteCategories","danh mục",session);if(e)return {error:e};}
   if(!hasPermission(session,"viewLocations"))next.locations=oldData.locations;
   else{const e=checkList(oldData.locations,next.locations,"manageLocations","manageLocations","deleteLocations","vị trí lưu trữ",session);if(e)return {error:e};}
-  if(!hasPermission(session,"viewProjects")){next.projects=oldData.projects;next.bom=oldData.bom;}
+  if(session.user?.permissions?.accountType==="client"){next.projects=oldData.projects;next.bom=oldData.bom;}
+  else if(!hasPermission(session,"viewProjects")){next.projects=oldData.projects;next.bom=oldData.bom;}
   else{
     const e=checkList(oldData.projects,next.projects,"manageProjects","manageProjects","deleteProjects","dự án",session);if(e)return {error:e};
     if(!same(oldData.bom,next.bom)&&!hasPermission(session,"manageBom"))return {error:"Bạn không có quyền chỉnh sửa BOM."};
