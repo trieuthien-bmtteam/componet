@@ -136,7 +136,7 @@ function extractPage(html,url){
     if(!href||seen.has(href))continue;
     const label=clean(stripTags(match[2]),160);
     if(/\.pdf(?:$|[?#])/i.test(href)||/data[\s-]?sheet|footprint|symbol|3d model/i.test(label)){
-      seen.add(href);links.push({url:href,label:label||"Tài liệu liên kết",source:"Trang sản phẩm"});
+      seen.add(href);const type=/footprint/i.test(label)?"footprint":/symbol|schematic/i.test(label)?"symbol":/3d model|step|stp/i.test(label)?"model3d":/datasheet|data sheet/i.test(label)||/\.pdf(?:$|[?#])/i.test(href)?"datasheet":"other";links.push({url:href,label:label||"Tài liệu liên kết",source:"Trang sản phẩm",type});
     }
     if(links.length>=35)break;
   }
@@ -319,10 +319,10 @@ export async function onRequestPost(context){
   const searchResults=await Promise.all(searchQueue.map(x=>searchDatasheets(x.mpn,x.manufacturer)));
   const searchMap=new Map(searchQueue.map((x,i)=>[x,searchResults[i]]));
   for(const item of items){
-    item.footprintUrl=pageLinks.find(x=>/footprint/i.test(x.label||""))?.url||"";
-    item.symbolUrl=pageLinks.find(x=>/symbol|schematic/i.test(x.label||""))?.url||"";
-    item.model3dUrl=pageLinks.find(x=>/3d model|step|stp/i.test(x.label||""))?.url||"";
-    const candidates=[...pageLinks,...(searchMap.get(item)||[])];
+    item.footprintUrl=pageLinks.find(x=>x.type==="footprint")?.url||"";
+    item.symbolUrl=pageLinks.find(x=>x.type==="symbol")?.url||"";
+    item.model3dUrl=pageLinks.find(x=>x.type==="model3d")?.url||"";
+    const candidates=[...pageLinks.filter(x=>x.type==="datasheet"),...(searchMap.get(item)||[])];
     const seen=new Set();
     item.datasheetCandidates=candidates.filter(x=>{
       const url=safeHttps(x.url);if(!url||seen.has(url))return false;seen.add(url);return true;
