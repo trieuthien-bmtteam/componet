@@ -1,4 +1,4 @@
-import {json,defaultState} from "../../_lib.js";
+import {json,defaultState,requireAdmin} from "../../_lib.js";
 
 function safeHttps(value){
   try{
@@ -28,7 +28,9 @@ export async function onRequestGet(context){
   let state=defaultState();
   try{if(row?.state_json)state=JSON.parse(row.state_json);}catch(e){}
   const settings=state.settings||{};
-  const enabled=settings.portfolioEnabled===true;
+  const preview=new URL(context.request.url).searchParams.get("preview")==="1";
+  if(preview&&!await requireAdmin(context))return json({error:"Chỉ quản trị viên mới được xem bản nháp Portfolio."},403);
+  const enabled=preview||settings.portfolioEnabled===true;
   const projects=enabled?(state.projects||[]).filter(p=>p.publicVisible===true).map(p=>({
     id:shortText(p.id,100),
     title:shortText(p.publicTitle||p.name,120),
@@ -89,6 +91,7 @@ export async function onRequestGet(context){
   }:{};
   return json({
     enabled,
+    preview,
     brandName:shortText(settings.workspaceName||"THIÊN ENGINEERING HUB",80),
     headline:shortText(settings.portfolioHeadline||"Electronics · Embedded Systems · Engineering",160),
     intro:shortText(settings.portfolioIntro||"Không gian giới thiệu các dự án và sản phẩm kỹ thuật.",500),
