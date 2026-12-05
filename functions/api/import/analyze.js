@@ -238,6 +238,8 @@ async function searchDatasheets(mpn,manufacturer){
       }catch(e){continue;}
       const candidateUrl=safeHttps(href);
       if(!candidateUrl||seen.has(candidateUrl))continue;
+      const host=new URL(candidateUrl).hostname.toLowerCase();
+      if(host==="duckduckgo.com"||host.endsWith(".duckduckgo.com")||host==="google.com"||host.endsWith(".google.com"))continue;
       const label=clean(stripTags(match[2]),160);
       if(!/\.pdf(?:$|[?#])/i.test(candidateUrl)&&!/datasheet|data sheet/i.test(label+" "+candidateUrl))continue;
       seen.add(candidateUrl);
