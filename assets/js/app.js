@@ -127,54 +127,23 @@
     return `<div class="activity-item"><div class="activity-icon" style="background:${transfer?"var(--primarySoft)":plus?"var(--greenSoft)":delta<0?"var(--redSoft)":"var(--primarySoft)"};color:${col}">${icon(ico)}</div><div class="activity-copy"><strong>${esc(c?.name||a.componentName||"Linh kiện đã lưu trữ")}</strong><span>${detail}${a.note?" · "+esc(a.note):""}</span></div><div class="activity-meta" style="color:${col}">${transfer?"CHUYỂN":(delta>0?"+":"")+fmt(delta)}<small>${date(a.createdAt,true)}</small></div></div>`;
   }
   function renderDashboard(){
-    if(isClient())return `${header("PROJECT PORTAL","Dự án được chia sẻ","Các dự án mà quản trị viên đã cấp quyền truy cập.")}<div class="client-welcome"><i class="ti ti-building-community"></i><div><strong>Không gian dự án khách hàng</strong><span>Chỉ hiển thị dự án được cấp quyền. Tài liệu nội bộ không được chia sẻ.</span></div></div>${renderProjects()}`;
-    const comps=activeComponents(), total=comps.reduce((s,c)=>s+qty(c.id),0), lows=comps.filter(low), empty=comps.filter(c=>qty(c.id)===0);
-    const cats=db.categories.map(c=>({...c,count:comps.filter(x=>x.categoryId===c.id).length})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
-    const max=Math.max(1,...cats.map(x=>x.count));
-    const recent=[...db.adjustments].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
-    const used={};db.adjustments.filter(a=>a.change<0).forEach(a=>used[a.componentId]=(used[a.componentId]||0)+Math.abs(a.change));
-    const most=Object.entries(used).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,n])=>({c:component(id),n})).filter(x=>x.c);
-    const today=new Date();today.setHours(0,0,0,0);
-    const weekBars=Array.from({length:7},(_,i)=>{
-      const day=new Date(today);day.setDate(today.getDate()-6+i);
-      const next=new Date(day);next.setDate(day.getDate()+1);
-      const logs=db.adjustments.filter(a=>{const t=new Date(a.createdAt);return t>=day&&t<next;});
-      return {label:["CN","T2","T3","T4","T5","T6","T7"][day.getDay()],
-        increase:logs.reduce((s,a)=>s+Math.max(0,Number(a.change||0)),0),
-        decrease:logs.reduce((s,a)=>s+Math.max(0,-Number(a.change||0)),0)};
-    });
-    const chartMax=Math.max(1,...weekBars.flatMap(x=>[x.increase,x.decrease]));
-    const hasWeekActivity=weekBars.some(x=>x.increase||x.decrease);
-    return `${header("OVERVIEW","Tổng quan kho linh kiện","Theo dõi số lượng, tình trạng tồn kho và hoạt động sử dụng linh kiện.",btn("Thêm linh kiện","ti-plus","add-component",true)+btn("Kiểm kê","ti-clipboard-check","goto-count"))}
+    if(isClient())return renderProjects();
+    const active=db.projects.filter(p=>p.status==="Đang thực hiện"),done=db.projects.filter(p=>p.status==="Hoàn thành");
+    const recent=[...db.adjustments].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,4);
+    const featured=[...db.projects].sort((a,b)=>new Date(b.updatedAt||b.createdAt||0)-new Date(a.updatedAt||a.createdAt||0)).slice(0,3);
+    const avg=active.length?Math.round(active.reduce((n,p)=>n+Number(p.progress||0),0)/active.length):0;
+    return `${header("PROJECT OVERVIEW","Workspace dự án","Theo dõi tiến độ thiết kế, BOM, tài liệu và kho linh kiện trong cùng một không gian.",btn("Tạo dự án mới","ti-plus","add-project",true)+btn("Mở kho linh kiện","ti-cpu","goto-components"))}
       <div class="stats-grid">
-        ${stat("Loại linh kiện",fmt(comps.length),"SKU đang quản lý","ti-cpu","blue")}
-        ${stat("Tổng số lượng",fmt(total),"Tổng ở tất cả vị trí","ti-packages","cyan")}
-        ${stat("Sắp hết hàng",fmt(lows.length),`${empty.length} linh kiện đã hết`,"ti-alert-triangle","orange")}
-        ${stat("Dự án đang thực hiện",fmt(db.projects.filter(p=>p.status==="Đang thực hiện").length),"Các dự án kỹ thuật","ti-folders","green")}
+        ${stat("Tổng dự án",fmt(db.projects.length),"Dự án trong workspace","ti-folders","blue")}
+        ${stat("Đang thực hiện",fmt(active.length),"Dự án chưa hoàn thành","ti-activity","cyan")}
+        ${stat("Tiến độ trung bình",avg+"%","Trên các dự án đang chạy","ti-chart-donut","green")}
+        ${stat("Đã hoàn thành",fmt(done.length),"Dự án đã kết thúc","ti-circle-check","orange")}
       </div>
-      <div class="dashboard-grid">
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Hoạt động điều chỉnh</h2><div class="card-subtitle">Tổng số lượng tăng / giảm trong 7 ngày gần nhất</div></div><div class="chart-legend"><span><i class="legend-dot" style="background:#4567e8"></i>Tăng</span><span><i class="legend-dot" style="background:#dbe4ff"></i>Giảm</span></div></div><div class="card-body"><div class="chart-wrap">${hasWeekActivity?`<div class="bar-chart">${weekBars.map(x=>`<div class="chart-col"><div class="chart-bars"><div class="chart-bar primary" title="Tăng ${fmt(x.increase)}" style="height:${x.increase?Math.max(3,x.increase/chartMax*86):0}%"></div><div class="chart-bar" title="Giảm ${fmt(x.decrease)}" style="height:${x.decrease?Math.max(3,x.decrease/chartMax*86):0}%"></div></div><span class="chart-label">${x.label}</span></div>`).join("")}</div>`:`<div class="chart-empty"><i class="ti ti-chart-bar"></i><strong>Chưa có điều chỉnh trong 7 ngày gần đây</strong><span>Các lần tăng, giảm hoặc kiểm kê sẽ được thống kê tại đây.</span></div>`}</div></div></div>
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Phân bố danh mục</h2><div class="card-subtitle">Số loại linh kiện theo nhóm</div></div><button class="icon-button" data-page="categories">${icon("ti-arrow-up-right")}</button></div><div class="card-body"><div class="category-list">${cats.slice(0,7).map(c=>`<div><div class="category-row"><span class="category-color" style="background:${c.color}"></span><span class="category-name">${esc(c.name)}</span><span class="category-count">${c.count}</span></div><div class="progress-track"><div class="progress-fill" style="width:${c.count/max*100}%;background:${c.color}"></div></div></div>`).join("")||`<div class="empty-state">Chưa có danh mục</div>`}</div></div></div>
+      <div class="dashboard-grid project-dashboard-grid">
+        <div class="card"><div class="card-head"><div><h2 class="card-title">Dự án gần đây</h2><div class="card-subtitle">Tiến độ và trạng thái các dự án đang triển khai</div></div><button class="btn btn-sm" data-page="projects">Xem tất cả ${icon("ti-arrow-right")}</button></div><div class="project-mini-list">${featured.map(p=>`<div class="project-mini-row"><div class="project-v4-icon">${icon("ti-cpu")}</div><div class="project-mini-copy"><strong>${esc(p.name)}</strong><span>${esc(p.status||"Đang thực hiện")}</span><div class="project-progress-track"><span style="width:${Math.max(0,Math.min(100,Number(p.progress||0)))}%"></span></div></div><b>${Number(p.progress||0)}%</b></div>`).join("")||`<div class="empty-state"><strong>Chưa có dự án</strong><span>Tạo dự án để bắt đầu theo dõi công việc.</span></div>`}</div></div>
+        <div class="card"><div class="card-head"><div><h2 class="card-title">Tình trạng kho linh kiện</h2><div class="card-subtitle">Tổng quan tồn kho nội bộ</div></div></div><div class="card-body"><div class="inventory-quick-stats"><div><strong>${fmt(activeComponents().length)}</strong><span>Loại linh kiện</span></div><div><strong>${fmt(activeComponents().reduce((n,c)=>n+qty(c.id),0))}</strong><span>Tổng số lượng</span></div><div><strong>${fmt(activeComponents().filter(low).length)}</strong><span>Sắp hết hàng</span></div></div><button class="btn btn-soft" data-action="goto-components">${icon("ti-cpu")} Mở kho linh kiện</button></div></div>
       </div>
-      <div class="dashboard-grid">
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Điều chỉnh gần đây</h2><div class="card-subtitle">Nhật ký số lượng mới nhất</div></div><button class="btn btn-sm" data-page="history">Xem tất cả ${icon("ti-arrow-right")}</button></div><div class="card-body"><div class="activity-list">${recent.map(activity).join("")||`<div class="empty-state"><strong>Chưa có lịch sử</strong><span>Điều chỉnh số lượng sẽ xuất hiện ở đây.</span></div>`}</div></div></div>
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Cần chú ý</h2><div class="card-subtitle">Linh kiện dưới ngưỡng tối thiểu</div></div><span class="tag tag-orange">${lows.length} mục</span></div><div class="card-body"><div class="low-stock-list">${lows.slice(0,5).map(c=>`<div class="low-stock-item"><div class="part-thumb">${icon(category(c.categoryId).icon)}</div><div class="low-stock-copy"><strong>${esc(c.name)}</strong><span>${esc(c.code)} · ${qty(c.id)} / min ${c.minQty}</span></div><div class="stock-qty">${qty(c.id)} ${esc(c.unit)}</div></div>`).join("")||`<div class="empty-state"><strong>Kho đang ổn định</strong><span>Không có linh kiện dưới ngưỡng.</span></div>`}</div></div></div>
-      </div>
-      <div class="dashboard-grid">
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Truy cập nhanh</h2><div class="card-subtitle">Linh kiện đã ghim và vừa xem</div></div><button class="btn btn-sm" data-page="components">Mở kho</button></div><div class="card-body"><div class="low-stock-list">${comps.filter(c=>c.favorite).slice(0,4).map(c=>`<div class="low-stock-item" data-view="${c.id}" style="cursor:pointer"><div class="part-thumb">${icon(category(c.categoryId).icon)}</div><div class="low-stock-copy"><strong>${esc(c.name)}</strong><span>${esc(c.code)} · ${esc(c.package||"")}</span></div><div class="stock-qty">${qty(c.id)} ${esc(c.unit)}</div></div>`).join("")||`<div class="helper">Chưa có linh kiện yêu thích. Nhấn biểu tượng sao trong kho linh kiện để ghim.</div>`}${recentViews.slice(0,3).some(id=>component(id))?`<div class="helper" style="margin-top:9px">Vừa xem: ${recentViews.slice(0,3).map(id=>component(id)).filter(Boolean).map(c=>`<button class="btn btn-sm" data-action="view-component" data-id="${c.id}">${esc(c.name)}</button>`).join(" ")}</div>`:""}</div></div></div>
-        <div class="card"><div class="card-head"><div><h2 class="card-title">Sử dụng nhiều</h2><div class="card-subtitle">Tổng lượng đã ghi nhận giảm kho</div></div></div><div class="card-body"><div class="low-stock-list">${most.map(x=>`<div class="low-stock-item"><div class="part-thumb">${icon(category(x.c.categoryId).icon)}</div><div class="low-stock-copy"><strong>${esc(x.c.name)}</strong><span>${esc(x.c.code)}</span></div><div class="stock-qty">${fmt(x.n)} đã dùng</div></div>`).join("")||`<div class="helper">Chưa có dữ liệu sử dụng.</div>`}</div></div></div>
-      </div>
-      <div class="quick-actions"><button class="quick-action" data-action="scan"><i class="ti ti-qrcode"></i> Quét QR</button><button class="quick-action" data-page="library"><i class="ti ti-library"></i> Engineering Library</button><button class="quick-action" data-page="projects"><i class="ti ti-list-check"></i> Kiểm tra BOM</button><button class="quick-action" data-page="data"><i class="ti ti-cloud-up"></i> Trạng thái GitHub</button></div>`;
-  }
-
-  function matches(c){
-    const q=search.toLowerCase();
-    const text=[c.name,c.code,c.value,c.package,c.manufacturer,c.mpn,c.notes,c.footprint,c.symbol,c.model3d,...Object.values(c.specs||{}),...Object.keys(c.specs||{})].join(" ").toLowerCase();
-    const qok=!q||text.includes(q);
-    const cok=categoryFilter==="all"||c.categoryId===categoryFilter;
-    const lok=locationFilter==="all"||stockRows(c.id).some(s=>s.locationId===locationFilter);
-    const sok=stockFilter==="all"||(stockFilter==="active"&&!c.archived)||(stockFilter==="archived"&&!!c.archived)||(stockFilter==="low"&&low(c))||(stockFilter==="out"&&qty(c.id)===0)||(stockFilter==="available"&&!low(c))||(stockFilter==="favorite"&&c.favorite);
-    return qok&&cok&&lok&&sok;
+      <div class="card" style="margin-top:16px"><div class="card-head"><div><h2 class="card-title">Hoạt động kho gần đây</h2><div class="card-subtitle">Nhật ký điều chỉnh số lượng</div></div><button class="btn btn-sm" data-page="history">Lịch sử ${icon("ti-arrow-right")}</button></div><div class="activity-list">${recent.map(activity).join("")||`<div class="empty-state">Chưa có hoạt động mới.</div>`}</div></div>`;
   }
   function renderComponentRow(c){
     const cat=category(c.categoryId),stock=can("viewStock");
