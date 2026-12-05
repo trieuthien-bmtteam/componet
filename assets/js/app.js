@@ -148,7 +148,7 @@
       <div class="card" style="margin-top:16px"><div class="card-head"><div><h2 class="card-title">Hoạt động kho gần đây</h2><div class="card-subtitle">Nhật ký điều chỉnh số lượng</div></div><button class="btn btn-sm" data-page="history">Lịch sử ${icon("ti-arrow-right")}</button></div><div class="activity-list">${recent.map(activity).join("")||`<div class="empty-state">Chưa có hoạt động mới.</div>`}</div></div>`;
   }
   function normalizeInventorySearch(value){
-    return String(value??"").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("vi").trim();
+    return String(value??"").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("vi").replace(/đ/g,"d").trim();
   }
   function matches(c){
     if(!c||typeof c!=="object")return false;
