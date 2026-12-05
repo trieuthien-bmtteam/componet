@@ -23,7 +23,7 @@
   };
   const PAGE_PERMISSION={dashboard:"viewDashboard",components:"viewComponents",categories:"viewCategories",locations:"viewLocations",projects:"viewProjects",library:"viewLibrary",count:"viewCount",history:"viewHistory",data:"viewData",settings:"viewSettings",users:"manageUsers"};
   const ACTION_PERMISSION={
-    "add-component":"editComponents","edit-component":"editComponents","save-component":"editComponents",
+    "add-component":"editComponents","edit-component":"editComponents","save-component":"editComponents","favorite":"editComponents","clear-component-field":"deleteFiles","remove-component-image":"deleteFiles",
     "delete-component":"deleteComponents","confirm-delete-component":"deleteComponents","bulk-delete-components":"deleteComponents",
     "adjust":"adjustStock","save-adjustment":"adjustStock","quick-adjust":"adjustStock","commit-quick-adjust":"adjustStock","reverse-adjustment":"adjustStock",
     "add-category":"manageCategories","edit-category":"manageCategories","save-category":"manageCategories","delete-category":"deleteCategories","confirm-delete-category":"deleteCategories",
@@ -290,7 +290,8 @@
 
   function render(){
     const map={dashboard:renderDashboard,components:renderComponents,categories:renderCategories,locations:renderLocations,projects:renderProjects,library:renderLibrary,count:renderCount,history:renderHistory,data:renderData,settings:renderSettings,users:renderUsers};
-    if(!canPage(page))page=Object.keys(map).find(k=>canPage(k))||"dashboard";
+    if(!canPage(page))page=Object.keys(map).find(k=>canPage(k))||"";
+    if(!page){$("#mainContent").innerHTML=header("ACCESS","Chưa được cấp quyền","Liên hệ quản trị viên để được cấp quyền truy cập các khu vực cần thiết.");updateModeUI();applyPermissionVisibility();return;}
     $("#mainContent").innerHTML=(map[page]||renderDashboard)();
     updateModeUI();applyPermissionVisibility();
   }
