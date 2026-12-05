@@ -845,3 +845,7 @@ button,input,select,textarea{font-size:inherit}
 .ep-footer .ep-social-link span{display:none}
 @media(max-width:900px){.ep-highlight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.ep-header-actions .ep-social-link{display:none}.ep-profile-lockup{margin:20px 0 0}.ep-profile-avatar{width:43px;height:43px;flex-basis:43px}.ep-case-grid,.ep-credential-grid{grid-template-columns:1fr}.ep-highlight-grid{grid-template-columns:1fr}.ep-cta{margin:35px 0 45px;padding:24px 20px;align-items:flex-start;flex-direction:column}.ep-cta .ep-button{width:100%}.ep-hero-socials{margin-top:15px}.ep-skill-pill{padding:9px 11px;font-size:10px}}
+
+/* V8 navigation fit for long portfolio menus */
+@media(max-width:1050px){.ep-header{padding:0 22px;gap:12px}.ep-nav{gap:12px}.ep-nav a{font-size:10px}.ep-header-actions .ep-social-link{width:30px;height:30px}}
+@media(max-width:720px){.ep-nav{gap:8px 14px;flex-wrap:wrap}.ep-nav a{font-size:10px}.ep-header-actions .ep-social-link{display:none}}
