@@ -662,6 +662,7 @@
     if(!requireWrite())return;
     const p=id?project(id):null;
     const links=(p?.links||[]).map(x=>`${x.label} | ${x.url} | ${x.visibility==="public"?"public":"internal"}`).join("\n");
+    const coverPreview=safeGitHubBomUrl(p?.coverUrl);
     const body=`<form id="projectForm" class="editor-form" data-id="${id||""}">
       <div class="editor-intro"><span class="editor-intro-icon">${icon("ti-folders")}</span><div><small>PROJECT WORKSPACE</small><strong>${p?"Cập nhật dự án":"Thiết lập dự án mới"}</strong><p>Quản lý thông tin nội bộ, nội dung giới thiệu và tài liệu tại cùng một nơi.</p></div><span class="editor-state-chip">${p?"ĐANG CHỈNH SỬA":"BẢN NHÁP"}</span></div>
       <details class="editor-section" open><summary><span class="editor-section-icon">${icon("ti-clipboard-list")}</span><span class="editor-section-copy"><strong>Thông tin dự án</strong><small>Tên, trạng thái và tiến độ nội bộ</small></span><i class="ti ti-chevron-down editor-chevron"></i></summary><div class="editor-section-body">
@@ -673,7 +674,7 @@
         <label class="editor-toggle editor-toggle-featured"><input type="checkbox" name="publicVisible" ${p?.publicVisible===true?"checked":""}><span class="editor-toggle-ui"></span><span class="editor-toggle-copy"><strong>Công khai dự án này</strong><small>Bật để đưa dự án lên trang Portfolio. Dữ liệu nội bộ và số liệu kho không được công khai.</small></span></label>
         <div class="field"><label>Tên hiển thị</label><input name="publicTitle" value="${esc(p?.publicTitle||"")}" placeholder="Để trống để sử dụng tên dự án"></div>
         <div class="field"><label>Mô tả giới thiệu</label><textarea name="publicDescription" rows="4" placeholder="Mô tả bài toán, giải pháp, chức năng nổi bật và kết quả...">${esc(p?.publicDescription||"")}</textarea><small class="helper">Nên viết 2–4 câu, tập trung vào sản phẩm thực tế và vai trò kỹ thuật.</small></div>
-        <div class="form-grid"><div class="field"><label>Ảnh bìa dự án · URL HTTPS</label><input name="coverUrl" type="url" value="${esc(p?.coverUrl||"")}" placeholder="https://.../cover.jpg"><small class="helper">Nên dùng ảnh ngang tỷ lệ 16:9.</small></div><div class="field"><label>Năm thực hiện</label><input name="publicYear" value="${esc(p?.publicYear||"")}" placeholder="2026"></div></div>
+        <div class="form-grid"><div class="field"><label>Ảnh bìa dự án · URL HTTPS</label><input name="coverUrl" type="url" value="${esc(p?.coverUrl||"")}" placeholder="https://.../cover.jpg"><small class="helper">Nên dùng ảnh ngang tỷ lệ 16:9.</small><div class="editor-cover-preview" id="projectCoverPreview">${coverPreview?`<img src="${esc(coverPreview)}" alt="Xem trước ảnh bìa">`:`<span><i class="ti ti-photo"></i> Dán URL để xem trước ảnh bìa</span>`}</div></div><div class="field"><label>Năm thực hiện</label><input name="publicYear" value="${esc(p?.publicYear||"")}" placeholder="2026"></div></div>
         <div class="field"><label>Công nghệ / kỹ năng</label><input name="technologies" value="${esc((p?.technologies||[]).join(", "))}" placeholder="ESP32, Altium Designer, PCB, IoT"><small class="helper">Phân cách bằng dấu phẩy. Mỗi mục sẽ hiển thị thành một thẻ.</small></div>
       </div></details>
       <details class="editor-section"><summary><span class="editor-section-icon editor-section-share">${icon("ti-share-3")}</span><span class="editor-section-copy"><strong>BOM & quyền truy cập</strong><small>Thiết lập quyền xem tài liệu BOM</small></span><i class="ti ti-chevron-down editor-chevron"></i></summary><div class="editor-section-body">
@@ -958,6 +959,7 @@
   });
   document.addEventListener("submit",e=>{e.preventDefault();});
   document.addEventListener("input",e=>{
+    if(e.target.name==="coverUrl"){const preview=$("#projectCoverPreview"),url=safeGitHubBomUrl(e.target.value);if(preview)preview.innerHTML=url?`<img src="${esc(url)}" alt="Xem trước ảnh bìa">`:`<span><i class="ti ti-photo"></i> Dán URL HTTPS hợp lệ để xem trước</span>`;}
     if(e.target.id==="categoryIconSearch"){
       const q=e.target.value.trim().toLocaleLowerCase("vi");let visible=0;
       $$("#categoryIconGrid .category-icon-option").forEach(btn=>{const match=(btn.dataset.icon+" "+btn.dataset.label).toLocaleLowerCase("vi").includes(q);btn.hidden=!match;if(match)visible++;});
