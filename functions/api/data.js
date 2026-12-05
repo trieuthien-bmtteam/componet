@@ -30,10 +30,11 @@ function filterReadableState(data,session){
   else if(isClient){
     const allowed=new Set(session.user?.projectIds||[]);
     out.projects=(out.projects||[]).filter(p=>allowed.has(p.id)).map(p=>({...p,
-      bomUrl:p.shareBom===true&&hasPermission(session,"viewProjectFiles")?p.bomUrl:"",
+      bomUrl:p.shareBom===true&&hasPermission(session,"viewProjectFiles")&&hasPermission(session,"viewProjectBom")?p.bomUrl:"",
       links:(p.links||[]).filter(x=>x.visibility==="public"&&hasPermission(session,"viewProjectFiles")),
       description:hasPermission(session,"viewProjectProgress")?p.description:"",
-      status:hasPermission(session,"viewProjectProgress")?p.status:""
+      status:hasPermission(session,"viewProjectProgress")?p.status:"",
+      progress:hasPermission(session,"viewProjectProgress")?p.progress:0
     }));
     const ids=new Set(out.projects.map(p=>p.id));
     out.bom=hasPermission(session,"viewProjectBom")?(out.bom||[]).filter(x=>ids.has(x.projectId)):[];
