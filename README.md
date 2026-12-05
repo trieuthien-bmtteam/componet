@@ -194,3 +194,14 @@ V5 định vị website là portfolio kỹ thuật cá nhân kết hợp workspa
 - Tinh chỉnh thẻ hoạt động kho gần đây để gọn, cân đối và dễ đọc.
 - Bump service worker cache sang V7 để tải đúng giao diện mới.
 
+
+
+## 16. V8 — Portfolio Studio & smoother workspace transitions
+
+- Admin có khu vực Portfolio Studio trong Cài đặt để biên tập hồ sơ cá nhân, ảnh đại diện, ảnh Hero, giới thiệu, kỹ năng, thành tựu, kinh nghiệm, học vấn, chứng chỉ và liên kết liên hệ.
+- Có thể xem trước trang Portfolio ở chế độ khách trước khi bật công khai.
+- Mỗi dự án hỗ trợ case study gồm vai trò, bài toán, giải pháp và kết quả; chỉ trường được whitelist mới được trả về API công khai.
+- API Portfolio chỉ xuất dữ liệu đã bật công khai và đã lọc URL HTTPS; không trả về ghi chú nội bộ, số lượng tồn kho, tài khoản hoặc dữ liệu quản trị.
+- API dữ liệu bảo toàn các trường Portfolio khi thành viên cập nhật dữ liệu khác; chỉ Admin được thay đổi hồ sơ công khai.
+- Chuyển trang workspace dùng Web Animations API, không ép reflow bằng offsetWidth; thời gian chuyển cảnh khoảng 190 ms và tôn trọng prefers-reduced-motion.
+- Service worker cache được nâng lên V8 để trình duyệt tải đúng CSS/JS mới.
