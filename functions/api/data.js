@@ -84,6 +84,12 @@ function protectMemberUpdate(oldData,nextData,session){
   else{const e=checkList(oldData.categories,next.categories,"manageCategories","manageCategories","deleteCategories","danh mục",session);if(e)return {error:e};}
   if(!hasPermission(session,"viewLocations"))next.locations=oldData.locations;
   else{const e=checkList(oldData.locations,next.locations,"manageLocations","manageLocations","deleteLocations","vị trí lưu trữ",session);if(e)return {error:e};}
+  if(session.user?.role!=="admin"){
+    const originalProjects=new Map((oldData.projects||[]).map(x=>[x.id,x]));
+    const publishKeys=["publicVisible","publicTitle","publicDescription","coverUrl","publicYear","technologies","shareBomPublic"];
+    next.projects=(next.projects||[]).map(item=>{const old=originalProjects.get(item.id),merged={...item};for(const key of publishKeys)merged[key]=old?old[key]:(key==="publicVisible"||key==="shareBomPublic"?false:key==="technologies"?[]:"");return merged;});
+    next.settings={...(next.settings||{}),portfolioEnabled:oldData.settings?.portfolioEnabled===true,portfolioHeadline:oldData.settings?.portfolioHeadline||"",portfolioIntro:oldData.settings?.portfolioIntro||"",portfolioAbout:oldData.settings?.portfolioAbout||"",portfolioContactUrl:oldData.settings?.portfolioContactUrl||""};
+  }
   if(session.user?.permissions?.accountType==="client"){next.projects=oldData.projects;next.bom=oldData.bom;}
   else if(!hasPermission(session,"viewProjects")){next.projects=oldData.projects;next.bom=oldData.bom;}
   else{
