@@ -102,3 +102,22 @@ V3 không còn thao tác lưu trữ hàng loạt. Các linh kiện có cờ `arc
 - Dữ liệu kho lưu trong D1, file kỹ thuật lưu trong R2; chúng không tự đồng bộ lên GitHub. Backup JSON chứa dữ liệu và đường dẫn R2, không nhúng nội dung PDF/hình ảnh. Cần giữ R2 và backup JSON riêng định kỳ.
 - Nếu repository cũ từng chứa dữ liệu và sau này chuyển Public, các file đã xóa có thể vẫn tồn tại trong lịch sử commit. Tạo repository Public mới sạch là phương án an toàn hơn.
 - Gói này đã tạo mã nguồn và schema; cần tạo D1/R2, bindings và secret trong Cloudflare Dashboard trước khi đăng nhập hoạt động.
+
+
+## 10. Phân quyền Admin / Thành viên
+
+- Quản trị viên (role `admin`) luôn có toàn quyền; mục Tài khoản & thiết bị chỉ dành cho Admin.
+- Thành viên (role `user`) được cấp quyền riêng theo từng tài khoản. Admin có thể bật/tắt quyền xem từng khu vực và quyền thao tác như thêm/sửa/xóa linh kiện, điều chỉnh tồn kho, quản lý danh mục/vị trí/dự án/BOM, sử dụng BOM, tải/xóa tài liệu, kiểm kê, backup và chỉnh sửa cài đặt.
+- Quyền thành viên được lưu dưới dạng JSON trong bảng `app_meta` với khóa `user_permissions:<user_id>`; không cần thay đổi cấu trúc D1 hiện tại.
+- Mặc định thành viên được xem các khu vực vận hành, thêm/sửa linh kiện, điều chỉnh tồn kho, quản lý dự án/BOM, tải tài liệu và kiểm kê; không được xóa dữ liệu, sửa danh mục/vị trí, xóa file, khôi phục backup, thay đổi cài đặt hoặc quản lý tài khoản.
+- Cloudflare Functions kiểm tra quyền ở phía máy chủ đối với dữ liệu kho và R2. Ẩn nút trên giao diện chỉ là lớp hiển thị, không phải lớp bảo mật duy nhất.
+- Khi Admin thay đổi quyền, API áp dụng quyền mới ngay ở yêu cầu kế tiếp. Thành viên nên tải lại trang để giao diện cập nhật các mục và nút.
+
+## 11. Liên kết BOM Altium từ GitHub
+
+- Trong **Dự án & BOM → Sửa dự án**, trường **Link file BOM trên GitHub** nhận URL HTTPS từ `github.com` hoặc `raw.githubusercontent.com`.
+- Dán link trang file BOM được công cụ đồng bộ GitHub cập nhật. Nút **Mở BOM** sẽ mở trực tiếp file đó trong tab mới.
+- D1 chỉ lưu chuỗi URL nhỏ cùng dữ liệu dự án; file BOM thật vẫn nằm trong repository GitHub, không upload vào D1 hoặc R2.
+- Nếu repository BOM là Private, người mở file phải có quyền GitHub tương ứng.
+- Website không tự xuất hoặc sửa file BOM Altium. ActiveBOM/OutputJob trong Altium tạo file; công cụ đồng bộ GitHub của người dùng đưa file đã xuất lên repository.
+
