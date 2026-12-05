@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS app_state (
   updated_at TEXT NOT NULL
 );
 INSERT OR IGNORE INTO app_state(id,state_json,version,updated_at)
-VALUES(1,'{"components":[],"stock":[],"categories":[],"locations":[],"projects":[],"bom":[],"adjustments":[],"settings":{"workspaceName":"THIEN COMPONENTS","lowStockDefault":3,"publicBaseUrl":""}}',1,datetime('now'));
+VALUES(1,'{"components":[],"stock":[],"categories":[],"locations":[],"projects":[],"bom":[],"adjustments":[],"settings":{"workspaceName":"THIÊN ENGINEERING HUB","lowStockDefault":3,"publicBaseUrl":""}}',1,datetime('now'));
 
 CREATE TABLE IF NOT EXISTS login_attempts (
   key TEXT PRIMARY KEY,
