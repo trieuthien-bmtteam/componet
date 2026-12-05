@@ -7,7 +7,7 @@
   const fmt = n => new Intl.NumberFormat("vi-VN").format(Number(n||0));
   const date = (d, time=false) => d ? new Intl.DateTimeFormat("vi-VN",time?{dateStyle:"short",timeStyle:"short"}:{dateStyle:"medium"}).format(new Date(d)) : "—";
   const COLORS=["#5875ed","#16a6c9","#e0a03b","#8064d8","#23a47c","#d66f8a","#718096","#b27b55"];
-  let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null, pendingAiImport=null;
+  let db=null, mode="locked", currentUser=null, adminData={users:[],sessions:[]}, page="dashboard", search="", categoryFilter="all", stockFilter="all", locationFilter="all", viewMode="table", historyFilter="all", selected=new Set(), activeAdjust="increase", scanner=null, pendingAiImport=null, aiScriptPromises={};
   let renderedPage="";
   const recentViews = JSON.parse(localStorage.getItem("thien-v2-recent")||"[]");
   const UI_PREF_KEY = "thien-v2-ui-prefs";
@@ -454,6 +454,19 @@
     if(await persist(c?"Đã cập nhật linh kiện":"Đã thêm linh kiện")){closeModal();render();}
   }
 
+
+  function loadAiScript(src,ready){
+    if(ready())return Promise.resolve();
+    if(aiScriptPromises[src])return aiScriptPromises[src];
+    aiScriptPromises[src]=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");script.src=src;script.async=true;
+      script.onload=()=>ready()?resolve():reject(new Error("Thư viện OCR không khởi tạo được."));
+      script.onerror=()=>reject(new Error("Không tải được thư viện xử lý tài liệu. Kiểm tra Internet rồi thử lại."));
+      document.head.appendChild(script);
+    });
+    return aiScriptPromises[src];
+  }
+
   function openAiImportModal(){
     if(currentUser?.role!=="admin"){toast("Chỉ Admin","Tính năng nhập linh kiện bằng AI chỉ dành cho tài khoản quản trị.","error");return;}
     const body='<div class="ai-import-intro"><div class="ai-import-mark">'+icon("ti-sparkles")+'</div><div><strong>AI Component Import</strong><p>Đưa link sản phẩm, hóa đơn PDF/ảnh hoặc dán nội dung. AI sẽ tách linh kiện, MPN, số lượng, giá và tìm datasheet.</p></div></div>'+
@@ -470,16 +483,18 @@
   async function extractInvoiceText(file){
     const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
     if(isPdf){
-      if(!window.pdfjsLib)throw new Error("Chưa tải được thư viện đọc PDF. Kiểm tra Internet rồi thử lại.");
+      await loadAiScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",()=>!!window.pdfjsLib);
       window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
       const pages=[],pageCount=Math.min(pdf.numPages,8);
       for(let pageNo=1;pageNo<=pageCount;pageNo++){
         setAiImportStatus("Đang đọc PDF: trang "+pageNo+"/"+pageCount+"...",true);
         const page=await pdf.getPage(pageNo),content=await page.getTextContent();
-        let text=content.items.map(x=>x.str||"").filter(Boolean).join(" ");
+        const lineMap=new Map();
+        for(const item of content.items){const value=String(item.str||"").trim();if(!value)continue;const y=Math.round(Number(item.transform?.[5]||0));if(!lineMap.has(y))lineMap.set(y,[]);lineMap.get(y).push({x:Number(item.transform?.[4]||0),value});}
+        let text=[...lineMap.entries()].sort((a,b)=>b[0]-a[0]).map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(x=>x.value).join(" ")).join("\n");
         if(text.trim().length<35){
-          if(!window.Tesseract)throw new Error("PDF là ảnh scan. Chưa tải được OCR, hãy thử ảnh rõ hoặc kiểm tra Internet.");
+          await loadAiScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",()=>!!window.Tesseract);
           const viewport=page.getViewport({scale:1.45}),canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
           canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
           await page.render({canvasContext:ctx,viewport}).promise;
@@ -493,7 +508,7 @@
       return result;
     }
     if(!/^image\/(png|jpeg|webp)$/i.test(file.type))throw new Error("Định dạng chưa hỗ trợ. Hãy dùng PDF, JPG, PNG hoặc WebP.");
-    if(!window.Tesseract)throw new Error("Chưa tải được thư viện OCR. Kiểm tra Internet rồi thử lại.");
+    await loadAiScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",()=>!!window.Tesseract);
     setAiImportStatus("Đang nhận diện chữ trên ảnh hóa đơn...",true);
     const result=await window.Tesseract.recognize(file,"eng+vie",{logger:m=>{if(m.status==="recognizing text")setAiImportStatus("Đang OCR ảnh · "+Math.round((m.progress||0)*100)+"%",true);}});
     const text=String(result.data.text||"").slice(0,42000);
