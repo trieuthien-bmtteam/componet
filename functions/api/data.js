@@ -42,7 +42,7 @@ function filterReadableState(data,session){
     else if(!hasPermission(session,"viewStock"))out.stock=[];
   }
   if(!hasPermission(session,"viewHistory"))out.adjustments=[];
-  if(!hasPermission(session,"viewSettings"))out.settings={workspaceName:String(data.settings?.workspaceName||"THIÊN ENGINEERING HUB"),lowStockDefault:3,publicBaseUrl:""};
+  if(!hasPermission(session,"viewSettings"))const savedName=String(data.settings?.workspaceName||"");out.settings={workspaceName:!savedName||/^THIEN COMPONENTS/i.test(savedName)?"THIÊN ENGINEERING HUB":savedName,lowStockDefault:3,publicBaseUrl:""};
   return out;
 }
 function protectMemberUpdate(oldData,nextData,session){
