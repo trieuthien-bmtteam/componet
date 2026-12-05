@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f7fc">
   <meta name="description" content="Thien Components - quản lý kho linh kiện điện tử cá nhân và thư viện kỹ thuật.">
-  <title>Thien Components V3</title>
+  <title>THIÊN ENGINEERING HUB</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icons/app.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="brand-mark"><i class="ti ti-circuit-battery"></i></div>
-      <div class="brand-copy"><strong>THIEN<span>COMPONENTS</span></strong><small>ENGINEERING INVENTORY</small></div>
+      <div class="brand-copy"><strong id="brandName">THIÊN ENGINEERING HUB</strong><small id="brandTagline">PROJECT WORKSPACE</small></div>
       <button class="icon-button mobile-close" id="closeSidebar"><i class="ti ti-x"></i></button>
     </div>
     <div class="workspace-label">WORKSPACE</div>
@@ -29,9 +29,8 @@
       <button class="nav-link active" data-page="dashboard"><i class="ti ti-layout-dashboard"></i><span>Tổng quan</span></button>
       <button class="nav-link" data-page="components"><i class="ti ti-cpu"></i><span>Kho linh kiện</span><span class="nav-count" id="navCount">0</span></button>
       <button class="nav-link" data-page="categories"><i class="ti ti-category-2"></i><span>Danh mục</span></button>
-      <button class="nav-link" data-page="locations"><i class="ti ti-map-pin"></i><span>Vị trí lưu trữ</span></button>
-      <button class="nav-link" data-page="projects"><i class="ti ti-folders"></i><span>Dự án & BOM</span></button>
-      <button class="nav-link" data-page="library"><i class="ti ti-library"></i><span>Engineering Library</span></button>
+      <button class="nav-link" data-page="projects"><i class="ti ti-folders"></i><span>Dự án</span></button>
+      <button class="nav-link" data-page="library"><i class="ti ti-library"></i><span>Tài liệu kỹ thuật</span></button>
     </nav>
     <div class="workspace-label section-gap">INVENTORY CONTROL</div>
     <nav class="nav-list">
@@ -67,7 +66,7 @@
       </div>
     </header>
     <main class="content" id="mainContent"></main>
-    <footer class="footer"><span>THIEN COMPONENTS <b>·</b> Engineering Inventory</span><span>V3 <b>·</b> Authenticated Cloud</span></footer>
+    <footer class="footer"><span id="footerBrand">THIÊN ENGINEERING HUB <b>·</b> Project Workspace</span><span>V4 <b>·</b> Access controlled</span></footer>
   </div>
 </div>
 <div class="sidebar-scrim" id="sidebarScrim"></div>
