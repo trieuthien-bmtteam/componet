@@ -118,7 +118,7 @@
     return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1 class="page-title">${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="heading-actions">${actions}</div></div>`;
   }
   function btn(label,ico,action,primary=false,cls=""){return `<button class="btn ${primary?"btn-primary":""} ${cls}" data-action="${action}">${icon(ico)}${label}</button>`;}
-  function requireWrite(){if(!writable()){toast("Chế độ chỉ đọc","Trên thiết bị chính, hãy kết nối thư mục repository để sửa dữ liệu.","error");return false;}return true;}
+  function requireWrite(){if(!writable()){toast("Chế độ chỉ đọc","Phiên đăng nhập hoặc kết nối dữ liệu không hợp lệ. Hãy đăng nhập lại rồi tải lại dữ liệu.","error");return false;}return true;}
   function status(c){if(qty(c.id)===0)return `<span class="tag tag-red">Hết hàng</span>`;if(low(c))return `<span class="tag tag-orange">Sắp hết</span>`;return `<span class="tag tag-green">Còn hàng</span>`;}
   function stat(label,value,foot,ico,color){return `<div class="card stat-card"><div class="stat-top"><span class="stat-label">${label}</span><span class="stat-icon ${color}">${icon(ico)}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div></div>`;}
   function activity(a){
@@ -332,7 +332,7 @@
     if(!page){$("#mainContent").innerHTML=header("ACCESS","Chưa được cấp quyền","Liên hệ quản trị viên để được cấp quyền truy cập các khu vực cần thiết.");updateModeUI();applyPermissionVisibility();return;}
     const main=$("#mainContent"),pageChanged=renderedPage!==page;
     main.innerHTML=(map[page]||renderDashboard)();
-    if(pageChanged){main.classList.remove("workspace-page-enter");void main.offsetWidth;main.classList.add("workspace-page-enter");}
+    if(pageChanged){main.classList.remove("workspace-page-enter");void main.offsetWidth;main.classList.add("workspace-page-enter");const cleanup=event=>{if(event.target!==main)return;main.classList.remove("workspace-page-enter");main.removeEventListener("animationend",cleanup);};main.addEventListener("animationend",cleanup);}
     renderedPage=page;
     updateModeUI();applyPermissionVisibility();
   }
@@ -924,12 +924,10 @@
       updateAdjustPreview($("#adjustForm").dataset.id);return;
     }
     const view=e.target.closest("[data-view]");
-    if(view&&!e.target.closest("button")&&!e.target.closest("input")){viewComponent(view.dataset.view);return;}
+    if(view&&!e.target.closest("button,input,a,select,label")){viewComponent(view.dataset.view);return;}
     const select=e.target.closest("[data-select]");
     if(select){select.checked?selected.add(select.dataset.select):selected.delete(select.dataset.select);render();return;}
     if(e.target.closest("[data-backdrop]")===e.target)closeModal();
-    const quick=e.target.closest("[data-view]");
-    if(quick&&quick.dataset.view){viewComponent(quick.dataset.view);}
   });
   document.addEventListener("submit",e=>{e.preventDefault();});
   document.addEventListener("input",e=>{
