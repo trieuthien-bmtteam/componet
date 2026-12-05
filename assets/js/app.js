@@ -12,6 +12,38 @@
   const UI_PREF_KEY = "thien-v2-ui-prefs";
   const UI_DEFAULTS = {zoom:100,fontSize:115,fontFamily:"be",sidebar:254,content:1550,density:"normal"};
   let uiPrefs = {...UI_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem(UI_PREF_KEY)||"{}");}catch(e){return {};}})()};
+  let pendingUserPermissions=null;
+  const MEMBER_PERMISSION_DEFAULTS={
+    viewDashboard:true,viewComponents:true,editComponents:true,deleteComponents:false,adjustStock:true,
+    viewCategories:true,manageCategories:false,deleteCategories:false,
+    viewLocations:true,manageLocations:false,deleteLocations:false,
+    viewProjects:true,manageProjects:true,deleteProjects:false,manageBom:true,consumeBom:false,
+    viewLibrary:true,uploadFiles:true,deleteFiles:false,viewCount:true,performCount:true,viewHistory:true,
+    viewData:false,backupData:false,viewSettings:false,manageSettings:false
+  };
+  const PAGE_PERMISSION={dashboard:"viewDashboard",components:"viewComponents",categories:"viewCategories",locations:"viewLocations",projects:"viewProjects",library:"viewLibrary",count:"viewCount",history:"viewHistory",data:"viewData",settings:"viewSettings",users:"manageUsers"};
+  const ACTION_PERMISSION={
+    "add-component":"editComponents","edit-component":"editComponents","save-component":"editComponents",
+    "delete-component":"deleteComponents","confirm-delete-component":"deleteComponents","bulk-delete-components":"deleteComponents",
+    "adjust":"adjustStock","save-adjustment":"adjustStock","quick-adjust":"adjustStock","commit-quick-adjust":"adjustStock","reverse-adjustment":"adjustStock",
+    "add-category":"manageCategories","edit-category":"manageCategories","save-category":"manageCategories","delete-category":"deleteCategories","confirm-delete-category":"deleteCategories",
+    "add-location":"manageLocations","edit-location":"manageLocations","save-location":"manageLocations","delete-location":"deleteLocations","confirm-delete-location":"deleteLocations",
+    "add-project":"manageProjects","edit-project":"manageProjects","save-project":"manageProjects","delete-project":"deleteProjects","confirm-delete-project":"deleteProjects",
+    "add-bom":"manageBom","save-bom":"manageBom","remove-bom":"manageBom","consume-bom":"consumeBom","confirm-consume":"consumeBom",
+    "apply-count":"performCount","backup":"backupData","restore":"manageData","migrate-legacy-files":"manageData","save-settings":"manageSettings",
+    "create-user":"manageUsers","reload-admin-data":"manageUsers","toggle-user":"manageUsers","reset-user-password":"manageUsers","save-user-reset":"manageUsers","delete-user":"manageUsers","revoke-session":"manageUsers","edit-user-permissions":"manageUsers","configure-new-user-permissions":"manageUsers","save-user-permissions":"manageUsers"
+  };
+  function can(permission){return currentUser?.role==="admin"||currentUser?.permissions?.[permission]===true;}
+  function canPage(p){return p==="users"?currentUser?.role==="admin":can(PAGE_PERMISSION[p]||"viewDashboard");}
+  function applyPermissionVisibility(){
+    $(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
+    $("[data-action]").forEach(el=>{const key=ACTION_PERMISSION[el.dataset.action];if(key&&!can(key))el.hidden=true;});
+    if(!can("performCount"))$("#mainContent .count-input").forEach(el=>el.disabled=true);
+    if(!can("manageSettings"))["workspaceName","lowStockDefault","publicBaseUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});
+    if(!can("uploadFiles"))$("#componentForm input[type=file]").forEach(el=>el.disabled=true);
+    if(!can("deleteFiles"))$("#componentForm [data-action='clear-component-field'],#componentForm [data-action='remove-component-image']").forEach(el=>el.hidden=true);
+  }
+
   function applyUiPrefs(){
     uiPrefs.zoom=Math.max(85,Math.min(125,Number(uiPrefs.zoom)||100));
     uiPrefs.fontSize=Math.max(90,Math.min(140,Number(uiPrefs.fontSize)||115));
@@ -47,8 +79,9 @@
     if(mode==="cloud"){label.textContent="Cloud database";sub.textContent=currentUser?`${currentUser.username} · ${currentUser.role==="admin"?"Quản trị viên":"Thành viên"}`:"Đã xác thực";dot.classList.add("ok");}
     else{label.textContent="Chưa xác thực";sub.textContent="Đăng nhập để truy cập";dot.classList.remove("ok");}
     const navUsers=$("#navUsers");if(navUsers)navUsers.hidden=currentUser?.role!=="admin";
-    if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · V3":"Thành viên · V3";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
+    if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · Toàn quyền":"Thành viên · Phân quyền riêng";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
     $("#navCount").textContent=activeComponents().length;
+    $(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
   }
   function toast(title,message="",type="success"){
     const el=document.createElement("div");el.className="toast";
@@ -62,9 +95,10 @@
     catch(e){if(e.code==="CONFLICT"||e.status===409){try{const fresh=await window.ThienStore.refresh();db=fresh.data;mode=fresh.mode;render();}catch(x){}toast("Dữ liệu vừa thay đổi ở thiết bị khác","Đã tải phiên bản mới nhất để tránh ghi đè. Hãy thực hiện lại thao tác vừa làm.","error");return false;}toast("Không thể lưu dữ liệu",e.message||"Kiểm tra kết nối.","error");return false;}
   }
   function setPage(p){
+    if(!canPage(p)){toast("Chưa được cấp quyền","Tài khoản này không được phép xem khu vực đó.","error");return;}
     page=p;selected.clear();
     const names={dashboard:"Tổng quan",components:"Kho linh kiện",categories:"Danh mục",locations:"Vị trí lưu trữ",projects:"Dự án & BOM",library:"Engineering Library",count:"Kiểm kê",history:"Lịch sử điều chỉnh",data:"Dữ liệu & đồng bộ",settings:"Cài đặt",users:"Tài khoản & thiết bị"};
-    $$(".nav-link[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+    $(".nav-link[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
     $("#breadcrumbCurrent").textContent=names[p]||"Tổng quan";
     render();closeSidebar();if(p==="users")loadAdminData();
   }
@@ -231,8 +265,9 @@
 
   function render(){
     const map={dashboard:renderDashboard,components:renderComponents,categories:renderCategories,locations:renderLocations,projects:renderProjects,library:renderLibrary,count:renderCount,history:renderHistory,data:renderData,settings:renderSettings,users:renderUsers};
+    if(!canPage(page))page=Object.keys(map).find(k=>canPage(k))||"dashboard";
     $("#mainContent").innerHTML=(map[page]||renderDashboard)();
-    updateModeUI();
+    updateModeUI();applyPermissionVisibility();
   }
 
   function modal(title,sub,body,footer="",wide=false){
