@@ -101,3 +101,20 @@ body{zoom:var(--ui-zoom,1)}
 .category-color-control input{width:48px;min-width:48px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .category-color-control span{font-size:9px;color:var(--muted)}
 
+
+
+/* Project BOM links and member permission editor */
+.project-bom-link{display:flex;align-items:center;gap:7px;margin-top:13px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:9px}
+.project-bom-link.linked{border-style:solid;border-color:#159b7244;background:var(--greenSoft);color:var(--green)}
+.project-card-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.user-create-permissions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;margin:10px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+.user-create-permissions>div{display:flex;flex-direction:column;gap:4px}
+.permission-editor{display:flex;flex-direction:column;gap:12px}
+.permission-group{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.permission-group h3{font-size:11px;margin:0 0 10px;font-weight:800}
+.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.permission-option{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);font-size:10px;cursor:pointer}
+.permission-option input{margin:1px 0 0;accent-color:var(--primary)}
+.permission-option:has(input:checked){border-color:var(--primary);background:var(--primarySoft)}
+@media(max-width:640px){.permission-grid{grid-template-columns:1fr}.user-create-permissions{align-items:flex-start;flex-direction:column}.project-card-actions{justify-content:flex-start}}
+
