@@ -92,7 +92,9 @@
     const navUsers=$("#navUsers");if(navUsers)navUsers.hidden=currentUser?.role!=="admin";
     if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · Toàn quyền":isClient()?"Khách hàng · Dự án được chia sẻ":"Thành viên · Phân quyền riêng";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
     $("#navCount").textContent=activeComponents().length;
-    const workspaceName=String(db?.settings?.workspaceName||"THIÊN ENGINEERING HUB").trim()||"THIÊN ENGINEERING HUB";
+    const savedWorkspaceName=String(db?.settings?.workspaceName||"").trim();
+    const workspaceName=!savedWorkspaceName||savedWorkspaceName.toUpperCase()==="THIEN COMPONENTS"?"THIÊN ENGINEERING HUB":savedWorkspaceName;
+    if(db?.settings&&workspaceName!==savedWorkspaceName&&currentUser?.role==="admin"){db.settings.workspaceName=workspaceName;window.ThienStore.save(db).catch(()=>{});}
     const brand=$("#brandName");if(brand)brand.textContent=workspaceName;
     const footer=$("#footerBrand");if(footer)footer.innerHTML=esc(workspaceName)+" <b>·</b> Project Workspace";
     document.title=workspaceName;
