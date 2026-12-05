@@ -31,9 +31,11 @@ function filterReadableState(data,session){
     const allowed=new Set(session.user?.projectIds||[]);
     out.projects=(out.projects||[]).filter(p=>allowed.has(p.id)).map(p=>({...p,
       bomUrl:p.shareBom===true&&hasPermission(session,"viewProjectFiles")?p.bomUrl:"",
-      links:(p.links||[]).filter(x=>x.visibility==="public"&&hasPermission(session,"viewProjectFiles")),
+      links:hasPermission(session,"viewProjectFiles")?(p.links||[]).filter(x=>x.visibility==="public"):[],
       description:hasPermission(session,"viewProjectProgress")?p.description:"",
-      status:hasPermission(session,"viewProjectProgress")?p.status:""
+      status:hasPermission(session,"viewProjectProgress")?p.status:"",
+      progress:hasPermission(session,"viewProjectProgress")?p.progress:null,
+      bomUrl:p.shareBom===true&&hasPermission(session,"viewProjectFiles")?p.bomUrl:""
     }));
     const ids=new Set(out.projects.map(p=>p.id));
     out.bom=hasPermission(session,"viewProjectBom")?(out.bom||[]).filter(x=>ids.has(x.projectId)):[];
@@ -46,6 +48,7 @@ function filterReadableState(data,session){
 }
 function protectMemberUpdate(oldData,nextData,session){
   if(session.user.role==="admin")return {data:nextData};
+  if(session.user?.permissions?.accountType==="client")return {error:"Tài khoản khách hàng chỉ có quyền xem dự án và tài liệu được chia sẻ."};
   const next={...nextData};
   if(!hasPermission(session,"viewComponents")){next.components=oldData.components;next.stock=oldData.stock;}
   else{
