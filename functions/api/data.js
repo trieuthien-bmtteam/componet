@@ -21,7 +21,10 @@ function filterReadableState(data,session){
   const out={...data},isClient=session.user?.permissions?.accountType==="client";
   if(!hasPermission(session,"viewComponents")){out.components=[];out.stock=[];}
   else if(!hasPermission(session,"viewStock"))out.stock=[];
-  if(!hasPermission(session,"viewCategories"))out.categories=[];
+  if(isClient&&hasPermission(session,"viewComponents")&&hasPermission(session,"viewProjectFiles")){
+    out.components=(out.components||[]).map(c=>{const x={...c};for(const key of ["datasheet","footprint","symbol","model3d"])if(x[key+"Visibility"]!=="public")x[key]="";if(x.imageVisibility!=="public")x.images=[];return x;});
+  }else if(isClient&&out.components){out.components=out.components.map(c=>({...c,datasheet:"",footprint:"",symbol:"",model3d:"",images:[]}));}
+    if(!hasPermission(session,"viewCategories"))out.categories=[];
   if(!hasPermission(session,"viewLocations"))out.locations=[];
   if(!hasPermission(session,"viewProjects")){out.projects=[];out.bom=[];}
   else if(isClient){
