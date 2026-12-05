@@ -22,8 +22,8 @@ function filterReadableState(data,session){
   if(!hasPermission(session,"viewComponents")){out.components=[];out.stock=[];}
   else if(!hasPermission(session,"viewStock"))out.stock=[];
   if(isClient&&hasPermission(session,"viewComponents")&&hasPermission(session,"viewProjectFiles")){
-    out.components=(out.components||[]).map(c=>{const x={...c};for(const key of ["datasheet","footprint","symbol","model3d"])if(x[key+"Visibility"]!=="public")x[key]="";if(x.imageVisibility!=="public")x.images=[];return x;});
-  }else if(isClient&&out.components){out.components=out.components.map(c=>({...c,datasheet:"",footprint:"",symbol:"",model3d:"",images:[]}));}
+    out.components=(out.components||[]).map(c=>{const x={...c,notes:""};for(const key of ["datasheet","footprint","symbol","model3d"])if(x[key+"Visibility"]!=="public")x[key]="";if(x.imageVisibility!=="public")x.images=[];return x;});
+  }else if(isClient&&out.components){out.components=out.components.map(c=>({...c,datasheet:"",footprint:"",symbol:"",model3d:"",images:[],notes:""}));}
     if(!hasPermission(session,"viewCategories"))out.categories=[];
   if(!hasPermission(session,"viewLocations"))out.locations=[];
   if(!hasPermission(session,"viewProjects")){out.projects=[];out.bom=[];}
@@ -34,8 +34,7 @@ function filterReadableState(data,session){
       links:hasPermission(session,"viewProjectFiles")?(p.links||[]).filter(x=>x.visibility==="public"):[],
       description:hasPermission(session,"viewProjectProgress")?p.description:"",
       status:hasPermission(session,"viewProjectProgress")?p.status:"",
-      progress:hasPermission(session,"viewProjectProgress")?p.progress:null,
-      bomUrl:p.shareBom===true&&hasPermission(session,"viewProjectFiles")?p.bomUrl:""
+      progress:hasPermission(session,"viewProjectProgress")?p.progress:null
     }));
     const ids=new Set(out.projects.map(p=>p.id));
     out.bom=hasPermission(session,"viewProjectBom")?(out.bom||[]).filter(x=>ids.has(x.projectId)):[];
