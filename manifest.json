@@ -1,7 +1,7 @@
 {
-  "name": "Thien Components V3",
-  "short_name": "Thien Parts",
-  "description": "Quản lý kho linh kiện có xác thực tài khoản",
+  "name": "THIÊN ENGINEERING HUB",
+  "short_name": "Thiên Hub",
+  "description": "Quản lý dự án kỹ thuật, tài liệu, BOM và kho linh kiện",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
