@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f7fc">
-  <meta name="description" content="Thien Components - quản lý kho linh kiện điện tử cá nhân và thư viện kỹ thuật.">
+  <meta name="description" content="THIÊN ENGINEERING HUB - quản lý dự án kỹ thuật, tài liệu, BOM và kho linh kiện.">
   <title>THIÊN ENGINEERING HUB</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icons/app.svg" type="image/svg+xml">
@@ -24,15 +24,15 @@
       <div class="brand-copy"><strong id="brandName">THIÊN ENGINEERING HUB</strong><small id="brandTagline">PROJECT WORKSPACE</small></div>
       <button class="icon-button mobile-close" id="closeSidebar"><i class="ti ti-x"></i></button>
     </div>
-    <div class="workspace-label">WORKSPACE</div>
+    <div class="workspace-label">PROJECT WORKSPACE</div>
     <nav class="nav-list">
       <button class="nav-link active" data-page="dashboard"><i class="ti ti-layout-dashboard"></i><span>Tổng quan</span></button>
+      <button class="nav-link" data-page="projects"><i class="ti ti-folders"></i><span>Dự án & sản phẩm</span></button>
       <button class="nav-link" data-page="components"><i class="ti ti-cpu"></i><span>Kho linh kiện</span><span class="nav-count" id="navCount">0</span></button>
-      <button class="nav-link" data-page="categories"><i class="ti ti-category-2"></i><span>Danh mục</span></button>
-      <button class="nav-link" data-page="projects"><i class="ti ti-folders"></i><span>Dự án</span></button>
       <button class="nav-link" data-page="library"><i class="ti ti-library"></i><span>Tài liệu kỹ thuật</span></button>
+      <button class="nav-link" data-page="categories"><i class="ti ti-category-2"></i><span>Danh mục</span></button>
     </nav>
-    <div class="workspace-label section-gap">INVENTORY CONTROL</div>
+    <div class="workspace-label section-gap">WORKFLOW & INVENTORY</div>
     <nav class="nav-list">
       <button class="nav-link" data-page="count"><i class="ti ti-clipboard-check"></i><span>Kiểm kê</span></button>
       <button class="nav-link" data-page="history"><i class="ti ti-history"></i><span>Lịch sử điều chỉnh</span></button>
@@ -57,7 +57,7 @@
         <div class="breadcrumb"><span>Workspace</span><i class="ti ti-chevron-right"></i><strong id="breadcrumbCurrent">Tổng quan</strong></div>
       </div>
       <div class="topbar-actions">
-        <label class="global-search"><i class="ti ti-search"></i><input id="globalSearch" placeholder="Tìm tên, mã, MPN, thông số..."><kbd>⌘ K</kbd></label>
+        <label class="global-search"><i class="ti ti-search"></i><input id="globalSearch" placeholder="Tìm tên linh kiện, mã, MPN, thông số..."><kbd>⌘ K</kbd></label>
         <button class="icon-button" id="refreshData" title="Tải lại dữ liệu"><i class="ti ti-refresh"></i></button>
         <button class="icon-button" id="themeToggle" title="Đổi giao diện"><i class="ti ti-moon"></i></button>
         <button class="icon-button" id="helpButton" title="Hướng dẫn"><i class="ti ti-help-circle"></i></button>
