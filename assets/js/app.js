@@ -14,14 +14,14 @@
   let uiPrefs = {...UI_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem(UI_PREF_KEY)||"{}");}catch(e){return {};}})()};
   let pendingUserPermissions=null;
   const MEMBER_PERMISSION_DEFAULTS={
-    viewDashboard:true,viewComponents:true,editComponents:true,deleteComponents:false,adjustStock:true,
+    viewDashboard:true,viewComponents:true,viewStock:true,editComponents:true,deleteComponents:false,adjustStock:true,
     viewCategories:true,manageCategories:false,deleteCategories:false,
     viewLocations:true,manageLocations:false,deleteLocations:false,
-    viewProjects:true,manageProjects:true,deleteProjects:false,manageBom:true,consumeBom:false,
+    viewProjects:true,manageProjects:true,deleteProjects:false,manageBom:true,consumeBom:false,viewProjectBom:true,viewProjectFiles:true,viewProjectProgress:true,accountType:"member",
     viewLibrary:true,uploadFiles:true,deleteFiles:false,viewCount:true,performCount:true,viewHistory:true,
     viewData:false,backupData:false,viewSettings:false,manageSettings:false
   };
-  const PAGE_PERMISSION={dashboard:"viewDashboard",components:"viewComponents",categories:"viewCategories",locations:"viewLocations",projects:"viewProjects",library:"viewLibrary",count:"viewCount",history:"viewHistory",data:"viewData",settings:"viewSettings",users:"manageUsers"};
+  const PAGE_PERMISSION={dashboard:"viewDashboard",components:"viewComponents",categories:"viewCategories",projects:"viewProjects",library:"viewLibrary",count:"viewCount",history:"viewHistory",data:"viewData",settings:"viewSettings",users:"manageUsers"};
   const ACTION_PERMISSION={
     "add-component":"editComponents","edit-component":"editComponents","save-component":"editComponents","favorite":"editComponents","clear-component-field":"deleteFiles","remove-component-image":"deleteFiles",
     "delete-component":"deleteComponents","confirm-delete-component":"deleteComponents","bulk-delete-components":"deleteComponents",
@@ -34,7 +34,8 @@
     "create-user":"manageUsers","reload-admin-data":"manageUsers","toggle-user":"manageUsers","reset-user-password":"manageUsers","save-user-reset":"manageUsers","delete-user":"manageUsers","revoke-session":"manageUsers","edit-user-permissions":"manageUsers","configure-new-user-permissions":"manageUsers","save-user-permissions":"manageUsers"
   };
   function can(permission){return currentUser?.role==="admin"||currentUser?.permissions?.[permission]===true;}
-  function canPage(p){return p==="users"?currentUser?.role==="admin":can(PAGE_PERMISSION[p]||"viewDashboard");}
+  function isClient(){return currentUser?.permissions?.accountType==="client";}
+  function canPage(p){if(p==="users")return currentUser?.role==="admin";if(p==="locations")return false;if(isClient()&&!["projects","components","dashboard"].includes(p))return false;return can(PAGE_PERMISSION[p]||"viewDashboard");}
   function applyPermissionVisibility(){
     $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
     $$("[data-action]").forEach(el=>{const key=ACTION_PERMISSION[el.dataset.action];if(key&&!can(key))el.hidden=true;});
@@ -77,10 +78,10 @@
   function writable(){return window.ThienStore.isWritable();}
   function updateModeUI(){
     const label=$("#storageMode"),sub=$("#storageSub"),dot=$("#storageDot");
-    if(mode==="cloud"){label.textContent="Cloud database";sub.textContent=currentUser?`${currentUser.username} · ${currentUser.role==="admin"?"Quản trị viên":"Thành viên"}`:"Đã xác thực";dot.classList.add("ok");}
+    if(mode==="cloud"){label.textContent="Cloud database";sub.textContent=currentUser?`${currentUser.username} · ${currentUser.role==="admin"?"Quản trị viên":isClient()?"Khách hàng":"Thành viên"}`:"Đã xác thực";dot.classList.add("ok");}
     else{label.textContent="Chưa xác thực";sub.textContent="Đăng nhập để truy cập";dot.classList.remove("ok");}
     const navUsers=$("#navUsers");if(navUsers)navUsers.hidden=currentUser?.role!=="admin";
-    if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · Toàn quyền":"Thành viên · Phân quyền riêng";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
+    if(currentUser){$("#profileName").textContent=currentUser.username;$("#profileRole").textContent=currentUser.role==="admin"?"Quản trị viên · Toàn quyền":isClient()?"Khách hàng · Dự án được chia sẻ":"Thành viên · Phân quyền riêng";$("#profileAvatar").textContent=currentUser.username.slice(0,1).toUpperCase();}
     $("#navCount").textContent=activeComponents().length;
     $$(".nav-link[data-page]").forEach(el=>{el.hidden=!canPage(el.dataset.page);});
   }
@@ -98,7 +99,7 @@
   function setPage(p){
     if(!canPage(p)){toast("Chưa được cấp quyền","Tài khoản này không được phép xem khu vực đó.","error");return;}
     page=p;selected.clear();
-    const names={dashboard:"Tổng quan",components:"Kho linh kiện",categories:"Danh mục",locations:"Vị trí lưu trữ",projects:"Dự án & BOM",library:"Engineering Library",count:"Kiểm kê",history:"Lịch sử điều chỉnh",data:"Dữ liệu & đồng bộ",settings:"Cài đặt",users:"Tài khoản & thiết bị"};
+    const names={dashboard:"Tổng quan",components:"Kho linh kiện",categories:"Danh mục",projects:"Dự án",library:"Engineering Library",count:"Kiểm kê",history:"Lịch sử điều chỉnh",data:"Dữ liệu & đồng bộ",settings:"Cài đặt",users:"Tài khoản & thiết bị"};
     $$(".nav-link[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
     $("#breadcrumbCurrent").textContent=names[p]||"Tổng quan";
     render();closeSidebar();if(p==="users")loadAdminData();
@@ -118,6 +119,7 @@
     return `<div class="activity-item"><div class="activity-icon" style="background:${transfer?"var(--primarySoft)":plus?"var(--greenSoft)":delta<0?"var(--redSoft)":"var(--primarySoft)"};color:${col}">${icon(ico)}</div><div class="activity-copy"><strong>${esc(c?.name||a.componentName||"Linh kiện đã lưu trữ")}</strong><span>${detail}${a.note?" · "+esc(a.note):""}</span></div><div class="activity-meta" style="color:${col}">${transfer?"CHUYỂN":(delta>0?"+":"")+fmt(delta)}<small>${date(a.createdAt,true)}</small></div></div>`;
   }
   function renderDashboard(){
+    if(isClient())return `${header("PROJECT PORTAL","Dự án được chia sẻ","Các dự án mà quản trị viên đã cấp quyền truy cập.")}<div class="client-welcome"><i class="ti ti-building-community"></i><div><strong>Không gian dự án khách hàng</strong><span>Chỉ hiển thị dự án được cấp quyền. Tài liệu nội bộ không được chia sẻ.</span></div></div>${renderProjects()}`;
     const comps=activeComponents(), total=comps.reduce((s,c)=>s+qty(c.id),0), lows=comps.filter(low), empty=comps.filter(c=>qty(c.id)===0);
     const cats=db.categories.map(c=>({...c,count:comps.filter(x=>x.categoryId===c.id).length})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
     const max=Math.max(1,...cats.map(x=>x.count));
@@ -140,7 +142,7 @@
         ${stat("Loại linh kiện",fmt(comps.length),"SKU đang quản lý","ti-cpu","blue")}
         ${stat("Tổng số lượng",fmt(total),"Tổng ở tất cả vị trí","ti-packages","cyan")}
         ${stat("Sắp hết hàng",fmt(lows.length),`${empty.length} linh kiện đã hết`,"ti-alert-triangle","orange")}
-        ${stat("Vị trí lưu trữ",fmt(db.locations.length),"Tủ · ngăn · hộp · khay","ti-map-pin","green")}
+        ${stat("Dự án đang thực hiện",fmt(db.projects.filter(p=>p.status==="Đang thực hiện").length),"Các dự án kỹ thuật","ti-folders","green")}
       </div>
       <div class="dashboard-grid">
         <div class="card"><div class="card-head"><div><h2 class="card-title">Hoạt động điều chỉnh</h2><div class="card-subtitle">Tổng số lượng tăng / giảm trong 7 ngày gần nhất</div></div><div class="chart-legend"><span><i class="legend-dot" style="background:#4567e8"></i>Tăng</span><span><i class="legend-dot" style="background:#dbe4ff"></i>Giảm</span></div></div><div class="card-body"><div class="chart-wrap">${hasWeekActivity?`<div class="bar-chart">${weekBars.map(x=>`<div class="chart-col"><div class="chart-bars"><div class="chart-bar primary" title="Tăng ${fmt(x.increase)}" style="height:${x.increase?Math.max(3,x.increase/chartMax*86):0}%"></div><div class="chart-bar" title="Giảm ${fmt(x.decrease)}" style="height:${x.decrease?Math.max(3,x.decrease/chartMax*86):0}%"></div></div><span class="chart-label">${x.label}</span></div>`).join("")}</div>`:`<div class="chart-empty"><i class="ti ti-chart-bar"></i><strong>Chưa có điều chỉnh trong 7 ngày gần đây</strong><span>Các lần tăng, giảm hoặc kiểm kê sẽ được thống kê tại đây.</span></div>`}</div></div></div>
@@ -176,9 +178,9 @@
   }
   function renderComponents(){
     const items=db.components.filter(matches);
-    const actionButtons=(writable()?btn("Thêm linh kiện","ti-plus","add-component",true):"")+btn("Quét QR","ti-scan","scan")+`<div class="pill-tabs"><button class="${viewMode==="table"?"active":""}" data-action="view-table">${icon("ti-list")}</button><button class="${viewMode==="grid"?"active":""}" data-action="view-grid">${icon("ti-layout-grid")}</button></div>`;
+    const actionButtons=(can("editComponents")?btn("Thêm linh kiện","ti-plus","add-component",true):"")+(can("viewStock")?btn("Quét QR","ti-scan","scan"):"")+`<div class="pill-tabs"><button class="${viewMode==="table"?"active":""}" data-action="view-table">${icon("ti-list")}</button><button class="${viewMode==="grid"?"active":""}" data-action="view-grid">${icon("ti-layout-grid")}</button></div>`;
     const toolbar=`<div class="table-toolbar"><div class="toolbar-left"><label class="search-field">${icon("ti-search")}<input id="componentSearch" value="${esc(search)}" placeholder="Tên, mã, MPN, thông số..."></label></div><div class="toolbar-right"><select class="select-field" id="categoryFilter"><option value="all">Tất cả danh mục</option>${db.categories.map(c=>`<option value="${c.id}" ${categoryFilter===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select><select class="select-field" id="locationFilter"><option value="all">Mọi vị trí</option>${db.locations.map(l=>`<option value="${l.id}" ${locationFilter===l.id?"selected":""}>${esc(locPath(l.id))}</option>`).join("")}</select><select class="select-field" id="stockFilter"><option value="all">Mọi trạng thái</option><option value="low" ${stockFilter==="low"?"selected":""}>Sắp hết</option><option value="out" ${stockFilter==="out"?"selected":""}>Hết hàng</option><option value="available" ${stockFilter==="available"?"selected":""}>Còn đủ</option><option value="favorite" ${stockFilter==="favorite"?"selected":""}>Yêu thích</option><option value="active" ${stockFilter==="active"?"selected":""}>Đang quản lý</option><option value="archived" ${stockFilter==="archived"?"selected":""}>Đã lưu trữ</option></select></div></div>`;
-    let body=viewMode==="table"?`<div class="table-scroll"><table class="data-table"><thead><tr><th><input type="checkbox" id="selectAll" class="table-check"></th><th>Linh kiện / mã nội bộ</th><th>Danh mục</th><th>Giá trị</th><th>Package</th><th>Tổng số lượng</th><th>Trạng thái</th><th>Vị trí</th><th></th></tr></thead><tbody>${items.map(renderComponentRow).join("")||`<tr><td colspan="9"><div class="empty-state"><i class="ti ti-search"></i><strong>Không tìm thấy linh kiện</strong><span>Thử thay đổi bộ lọc hoặc từ khóa.</span></div></td></tr>`}</tbody></table></div>`:`<div class="card-body"><div class="grid-view">${items.map(renderComponentCard).join("")||`<div class="empty-state"><strong>Không tìm thấy linh kiện</strong></div>`}</div></div>`;
+    let body=viewMode==="table"?`<div class="table-scroll"><table class="data-table"><thead><tr><th><input type="checkbox" id="selectAll" class="table-check"></th><th>Linh kiện / mã nội bộ</th><th>Danh mục</th><th>Giá trị</th><th>Package</th><th>Tổng số lượng</th><th>Trạng thái</th>${can("viewStock")?"<th>Vị trí</th>":""}<th></th></tr></thead><tbody>${items.map(renderComponentRow).join("")||`<tr><td colspan="9"><div class="empty-state"><i class="ti ti-search"></i><strong>Không tìm thấy linh kiện</strong><span>Thử thay đổi bộ lọc hoặc từ khóa.</span></div></td></tr>`}</tbody></table></div>`:`<div class="card-body"><div class="grid-view">${items.map(renderComponentCard).join("")||`<div class="empty-state"><strong>Không tìm thấy linh kiện</strong></div>`}</div></div>`;
     return `${header("INVENTORY","Kho linh kiện","Tìm kiếm theo mã, MPN, thông số; quản lý số lượng tại nhiều vị trí.",actionButtons)}
       <div class="card table-card"><div class="card-head"><div><h2 class="card-title">Danh sách linh kiện</h2><div class="card-subtitle">${items.length} kết quả · ${activeComponents().length} đang quản lý · ${db.components.length} tổng cộng</div></div>${selected.size?`<div class="quick-actions"><span class="tag tag-blue">${selected.size} đã chọn</span><button class="btn btn-sm btn-danger" data-action="bulk-delete-components">${icon("ti-trash")} Xóa đã chọn</button></div>`:`<span class="tag tag-gray">${writable()?"Cloud · đã đăng nhập":"Chưa đăng nhập"}</span>`}</div>${toolbar}${body}<div class="table-footer"><span>Hiển thị ${items.length} / ${db.components.length} linh kiện</span><span>Nhấn dòng để xem chi tiết · ⭐ để ghim yêu thích</span></div></div>`;
   }
@@ -231,7 +233,7 @@
   function renderSettings(){
     return `${header("PREFERENCES","Cài đặt","Cấu hình workspace, cảnh báo tồn kho và URL public dùng cho QR.",writable()?btn("Lưu cài đặt","ti-device-floppy","save-settings",true):"")}
       <div class="settings-grid">
-        <div class="card settings-card"><h3>Workspace</h3><p>Tên không gian quản lý.</p><div class="field"><label>Tên workspace</label><input id="workspaceName" value="${esc(db.settings.workspaceName||"THIEN COMPONENTS")}"></div></div>
+        <div class="card settings-card"><h3>Workspace</h3><p>Tên không gian quản lý.</p><div class="field"><label>Tên website / workspace</label><input id="workspaceName" value="${esc(db.settings.workspaceName||"THIÊN ENGINEERING HUB")}" placeholder="THIÊN ENGINEERING HUB"><span class="helper">Tên này hiển thị ở logo, tiêu đề tab và khu vực đăng nhập.</span></div></div>
         <div class="card settings-card"><h3>Cảnh báo tồn kho</h3><p>Ngưỡng mặc định nếu linh kiện chưa có ngưỡng riêng.</p><div class="field"><label>Số lượng tối thiểu</label><input id="lowStockDefault" type="number" min="0" value="${Number(db.settings.lowStockDefault??3)}"></div></div>
         <div class="card settings-card"><h3>Đường dẫn public cho QR</h3><p>Dán URL website Cloudflare Pages sau khi triển khai. QR sẽ mở đúng linh kiện trên thiết bị khác.</p><div class="field"><label>URL website</label><input id="publicBaseUrl" type="url" value="${esc(db.settings.publicBaseUrl||"")}" placeholder="https://ten-du-an.pages.dev/"></div></div>
         <div class="card settings-card"><h3>Giao diện & bố cục</h3><p>Tùy chỉnh font chữ, cỡ chữ, tỷ lệ giao diện, độ rộng thanh bên và vùng làm việc. Các thiết lập chỉ lưu trên thiết bị này.</p>
@@ -289,8 +291,8 @@
   async function migrateLegacyFiles(){if(!requireWrite())return;try{const result=await ThienStore.migrateLegacyFiles(db);if(!result.migrated){toast("Không tìm thấy file cũ",result.missing.length?result.missing.join(", "):"Không có tài liệu dạng documents/ cần chuyển.","info");return;}db=result.data;if(await persist("Đã chuyển tài liệu lên kho riêng")){toast(`Đã chuyển ${result.migrated} file`,result.missing.length?`${result.missing.length} file không tìm thấy: ${result.missing.slice(0,3).join(", ")}`:"Tài liệu đã nằm trong R2 riêng tư.");render();}}catch(e){toast("Không chuyển được tài liệu",e.message,"error");}}
 
   function render(){
-    const map={dashboard:renderDashboard,components:renderComponents,categories:renderCategories,locations:renderLocations,projects:renderProjects,library:renderLibrary,count:renderCount,history:renderHistory,data:renderData,settings:renderSettings,users:renderUsers};
-    if(!canPage(page))page=Object.keys(map).find(k=>canPage(k))||"";
+    const map={dashboard:renderDashboard,components:renderComponents,categories:renderCategories,projects:renderProjects,library:renderLibrary,count:renderCount,history:renderHistory,data:renderData,settings:renderSettings,users:renderUsers};
+    if(!canPage(page))page=isClient()?"projects":Object.keys(map).find(k=>canPage(k))||"";
     if(!page){$("#mainContent").innerHTML=header("ACCESS","Chưa được cấp quyền","Liên hệ quản trị viên để được cấp quyền truy cập các khu vực cần thiết.");updateModeUI();applyPermissionVisibility();return;}
     $("#mainContent").innerHTML=(map[page]||renderDashboard)();
     updateModeUI();applyPermissionVisibility();
@@ -554,7 +556,7 @@
     const body=`<div class="detail-hero"><div class="part-avatar">${icon(cat.icon)}</div><div style="flex:1"><h3>${esc(c.name)}</h3><p>${esc(c.code)} · ${esc(c.mpn||"No MPN")} · ${esc(cat.name)}</p></div>${status(c)}</div>
       <div class="detail-grid">${[["Giá trị",c.value],["Package",c.package],["Nhà sản xuất",c.manufacturer],["Tổng số lượng",fmt(qty(id))+" "+c.unit],["Ngưỡng cảnh báo",c.minQty],["Danh mục",cat.name],...Object.entries(c.specs||{}),["MPN",c.mpn],["Footprint",c.footprint],["Symbol",c.symbol]].map(([k,v])=>`<div class="detail-field"><span>${esc(k)}</span><strong>${esc(v||"—")}</strong></div>`).join("")}</div>
       <h3 style="font-size:calc(10px * var(--font-scale,1));margin:16px 0 7px">Phân bổ theo vị trí</h3><div class="doc-list">${stockRows(id).map(s=>`<div class="stock-location-row"><span>${icon("ti-map-pin")} ${esc(locPath(s.locationId))}</span><strong>${fmt(s.quantity)} ${esc(c.unit)}</strong><span>${s.quantity===0?`<span class="tag tag-red">Hết</span>`:`<span class="tag tag-green">Tồn</span>`}</span></div>`).join("")||`<span class="helper">Chưa có vị trí tồn kho.</span>`}</div>
-      <h3 style="font-size:calc(10px * var(--font-scale,1));margin:16px 0 7px">Tài liệu kỹ thuật</h3><div class="doc-list">${docs.filter(x=>x[1]).map(x=>`<div class="doc-row">${icon(x[2])}<a href="${esc(ThienStore.fileUrl(x[1]))}" target="_blank" rel="noopener">${esc(x[0])} · ${esc(String(x[1]).split("/").pop())}</a><span>Đã liên kết</span></div>`).join("")||`<span class="helper">Chưa có tài liệu. Chỉnh sửa linh kiện để thêm URL hoặc upload file.</span>`}</div>
+      <h3 style="font-size:calc(10px * var(--font-scale,1));margin:16px 0 7px">Tài liệu kỹ thuật</h3><div class="doc-list">${docs.filter(x=>x[1]).map(x=>`<div class="doc-row">${icon(x[2])}<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])} · ${esc(String(x[1]).split("/").pop())}</a><span>Đã liên kết</span></div>`).join("")||`<span class="helper">Chưa có tài liệu. Chỉnh sửa linh kiện để thêm liên kết URL.</span>`}</div>
       ${c.notes?`<div class="detail-field" style="margin-top:12px"><span>Ghi chú</span><strong>${esc(c.notes)}</strong></div>`:""}
       ${alternatives?`<h3 style="font-size:calc(10px * var(--font-scale,1));margin:16px 0 7px">Linh kiện thay thế / tương đương</h3><div class="quick-actions">${alternatives}</div>`:""}
       <h3 style="font-size:calc(10px * var(--font-scale,1));margin:16px 0 7px">Lịch sử gần đây</h3><div class="activity-list">${db.adjustments.filter(a=>a.componentId===id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,4).map(activity).join("")||`<span class="helper">Chưa có lịch sử.</span>`}</div>`;
@@ -742,10 +744,10 @@
   }
   async function saveSettings(){
     if(!requireWrite())return;
-    db.settings.workspaceName=$("#workspaceName").value.trim()||"THIEN COMPONENTS";
+    db.settings.workspaceName=$("#workspaceName").value.trim()||"THIÊN ENGINEERING HUB";
     db.settings.lowStockDefault=Math.max(0,Number($("#lowStockDefault").value||0));
     db.settings.publicBaseUrl=$("#publicBaseUrl").value.trim();
-    if(await persist("Đã lưu cài đặt"))render();
+    if(await persist("Đã lưu cài đặt")){const brand=$(".brand-copy strong");if(brand)brand.innerHTML=esc(db.settings.workspaceName);document.title=db.settings.workspaceName;render();}
   }
   function toggleTheme(){
     const dark=document.documentElement.dataset.theme!=="dark";
