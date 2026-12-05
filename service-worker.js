@@ -1,4 +1,4 @@
-const CACHE="thien-components-v3-shell";
+const CACHE="thien-engineering-hub-v5-shell";
 const SHELL=["./","./index.html","./manifest.json","./assets/css/app.css","./assets/js/auth.js","./assets/js/storage.js","./assets/js/app.js","./assets/icons/app.svg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
