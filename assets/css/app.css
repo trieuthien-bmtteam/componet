@@ -908,3 +908,41 @@ button,input,select,textarea{font-size:inherit}
 .ai-import-confirm-note i{font-size:17px;flex:0 0 auto}
 @media(max-width:760px){.ai-import-source-grid,.ai-invoice-meta{grid-template-columns:1fr}.ai-import-grid{grid-template-columns:1fr 1fr}.ai-import-grid .ai-import-span{grid-column:1/-1}.ai-import-row{padding:11px}.ai-import-review-summary{flex-direction:column}.ai-import-row-head{flex-direction:column}.ai-confidence{align-self:flex-start}}
 @media(max-width:430px){.ai-import-grid{grid-template-columns:1fr}.ai-import-grid .ai-import-span{grid-column:auto}}
+
+
+/* V10 — clearer AI import typography and compact free-form parts review */
+.ai-import-intro strong{font-size:16px}
+.ai-import-intro p{font-size:13px;line-height:1.7}
+.ai-import-source-card>strong{font-size:14px}
+.ai-import-source-card label,.ai-import-paste label{font-size:13px}
+.ai-import-source-card input[type=url],.ai-import-source-card input[type=file],.ai-import-paste textarea{font-size:13px;padding:12px}
+.ai-import-source-card small,.ai-import-paste small{font-size:11px;line-height:1.65;color:var(--muted)}
+.ai-import-privacy{font-size:12px;padding:13px;line-height:1.7}
+.ai-import-progress{font-size:12px;padding:12px 14px}
+.ai-import-review-summary .eyebrow{font-size:10px}
+.ai-import-review-summary h3{font-size:19px}
+.ai-import-review-summary p{font-size:12px;line-height:1.7}
+.ai-invoice-meta .field label{font-size:12px}
+.ai-import-row{padding:16px}
+.ai-import-index{font-size:10px}
+.ai-import-row-head h3{font-size:15px}
+.ai-import-row-head small{font-size:11px;line-height:1.65}
+.ai-confidence{font-size:11px;padding:6px 9px}
+.ai-duplicate-warning{font-size:12px;padding:10px 12px}
+.ai-import-grid .field label{font-size:12px}
+.ai-import-grid .field input,.ai-import-grid .field select,.ai-import-grid .field textarea{font-size:12px;min-height:42px;padding:10px 11px}
+.ai-import-candidates{padding:12px}
+.ai-import-candidates>strong{font-size:12px}
+.ai-import-candidate a{font-size:12px}
+.ai-import-candidate button{font-size:11px;padding:7px 10px}
+.ai-no-datasheet{font-size:11px}
+.ai-import-public{font-size:12px}
+.ai-import-confirm-note{font-size:12px;padding:14px;line-height:1.7}
+.ai-parts-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ai-import-row-compact .ai-import-row-head{margin-bottom:14px}
+.ai-parts-assumption{display:flex;align-items:flex-start;gap:8px;margin:0 0 13px;padding:10px 12px;border:1px solid var(--orange);border-radius:9px;background:var(--orangeSoft);color:var(--text);font-size:12px;line-height:1.6}
+.ai-parts-assumption i{color:var(--orange);font-size:16px;flex:0 0 auto}
+.ai-parts-assumption strong{font-weight:800}
+.ai-import-row-compact [type=hidden],.ai-import-row-compact textarea[hidden],.ai-import-row-compact input[type=checkbox][hidden]{display:none}
+@media(max-width:760px){.ai-parts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.ai-parts-grid{grid-template-columns:1fr}}
