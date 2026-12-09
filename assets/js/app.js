@@ -11,9 +11,10 @@
   let renderedPage="";
   const recentViews = JSON.parse(localStorage.getItem("thien-v2-recent")||"[]");
   const UI_PREF_KEY = "thien-v2-ui-prefs";
-  const UI_DEFAULTS = {zoom:100,fontSize:130,fontFamily:"be",sidebar:270,content:1550,density:"comfortable"};
+  const UI_DEFAULTS = {zoom:100,fontSize:140,fontFamily:"be",sidebar:270,content:1550,density:"comfortable"};
   let uiPrefs = {...UI_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem(UI_PREF_KEY)||"{}");}catch(e){return {};}})()};
-  if(Number(uiPrefs.fontSize)<120)uiPrefs.fontSize=130;
+  const UI_FONT_MIGRATION_KEY = "thien-v2-font-size-boost-20261209";
+  if(localStorage.getItem(UI_FONT_MIGRATION_KEY)!=="1"){uiPrefs.fontSize=Math.max(140,Number(uiPrefs.fontSize)||140);localStorage.setItem(UI_FONT_MIGRATION_KEY,"1");}
   let pendingUserPermissions=null,pendingUserProjectIds=[];
   const MEMBER_PERMISSION_DEFAULTS={
     viewDashboard:true,viewComponents:true,viewStock:true,editComponents:true,deleteComponents:false,adjustStock:true,
@@ -50,7 +51,7 @@
 
   function applyUiPrefs(){
     uiPrefs.zoom=Math.max(85,Math.min(125,Number(uiPrefs.zoom)||100));
-    uiPrefs.fontSize=Math.max(110,Math.min(150,Number(uiPrefs.fontSize)||130));
+    uiPrefs.fontSize=Math.max(110,Math.min(150,Number(uiPrefs.fontSize)||140));
     if(!["be","inter","roboto","plex"].includes(uiPrefs.fontFamily))uiPrefs.fontFamily="be";
     uiPrefs.sidebar=Math.max(210,Math.min(360,Number(uiPrefs.sidebar)||254));
     uiPrefs.content=Math.max(1100,Math.min(2000,Number(uiPrefs.content)||1550));
@@ -467,13 +468,13 @@
 
   function openAiImportModal(){
     if(currentUser?.role!=="admin"){toast("Chỉ Admin","Tính năng nhập linh kiện bằng AI chỉ dành cho tài khoản quản trị.","error");return;}
-    const body='<div class="ai-import-intro"><div class="ai-import-mark">'+icon("ti-sparkles")+'</div><div><strong>AI Component Import</strong><p>Đưa link sản phẩm, hóa đơn PDF/ảnh hoặc dán nội dung. AI sẽ tách linh kiện, MPN, số lượng, giá và tìm datasheet.</p></div></div>'+
+    const body='<div class="ai-import-intro"><div class="ai-import-mark">'+icon("ti-sparkles")+'</div><div><strong>AI Component Import</strong><p>Dán danh sách linh kiện viết tắt, link sản phẩm hoặc hóa đơn. AI tự tách từng linh kiện thành dòng riêng để bạn kiểm tra trước khi nhập kho.</p></div></div>'+
       '<div class="ai-import-source-grid"><div class="ai-import-source-card"><span class="ai-import-source-icon">'+icon("ti-link")+'</span><strong>Link sản phẩm</strong><label for="aiImportUrl">URL trang sản phẩm</label><input id="aiImportUrl" type="url" placeholder="https://thegioiic.com/..."><small>Trang HTTPS công khai; link trang có dữ liệu sản phẩm sẽ cho kết quả tốt nhất.</small></div>'+
       '<div class="ai-import-source-card"><span class="ai-import-source-icon">'+icon("ti-file-invoice")+'</span><strong>Hóa đơn / ảnh chụp</strong><label for="aiImportFile">Chọn PDF hoặc ảnh</label><input id="aiImportFile" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"><small>PDF nhiều trang, JPG, PNG hoặc WebP. Nội dung được OCR trên trình duyệt.</small></div></div>'+
-      '<div class="field ai-import-paste"><label for="aiImportText">Hoặc dán nội dung hóa đơn / mô tả sản phẩm</label><textarea id="aiImportText" rows="4" placeholder="Dán nội dung văn bản, bảng kê hoặc thông tin sản phẩm tại đây..."></textarea></div>'+
+      '<div class="field ai-import-paste"><label for="aiImportText">Dán danh sách linh kiện / nội dung hóa đơn</label><textarea id="aiImportText" rows="5" placeholder="Ví dụ: trở 5k 0805, trở 10 0603, tụ 10uF 16V 0603, IC STM32F103C8T6 x2..."></textarea><small>Không cần xuống dòng. Có thể ngăn cách bằng dấu phẩy hoặc lặp tên linh kiện.</small></div>'+
       '<div class="ai-import-privacy"><i class="ti ti-shield-lock"></i><span>File hóa đơn được đọc ngay trên trình duyệt; website chỉ gửi phần văn bản đã trích xuất đến AI để phân tích, không tự lưu file hóa đơn.</span></div>'+
       '<div class="ai-import-progress" id="aiImportStatus" aria-live="polite">Sẵn sàng phân tích. Chọn một nguồn dữ liệu ở trên.</div>';
-    modal("Nhập linh kiện bằng AI","Phân tích nguồn mua hàng và tạo bản nháp để Admin kiểm tra trước khi nhập kho.",body,'<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="analyze-ai-import">'+icon("ti-wand")+' Phân tích bằng AI</button>',true);
+    modal("Nhập linh kiện bằng AI","AI tự phân loại danh sách linh kiện, tách từng món thành dòng và tạo bản nháp để Admin kiểm tra.",body,'<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="analyze-ai-import">'+icon("ti-wand")+' Phân tích bằng AI</button>',true);
   }
   function setAiImportStatus(message,working=false){
     const el=$("#aiImportStatus");if(el){el.textContent=message;el.classList.toggle("is-working",!!working);}
@@ -538,19 +539,61 @@
     return code;
   }
   function aiSpecsText(specs){return Object.entries(specs||{}).map(([k,v])=>k+": "+v).join("\n");}
-  function aiImportRowHtml(item,index){
+  function aiPartsListRowHtml(item,index){
     const existing=db.components.find(x=>item.mpn&&String(x.mpn||"").trim().toLowerCase()===String(item.mpn).trim().toLowerCase());
     const matchCategory=db.categories.find(x=>String(x.name||"").toLowerCase()===String(item.category||"").toLowerCase())||db.categories.find(x=>item.category&&String(x.name||"").toLowerCase().includes(String(item.category).toLowerCase()));
     const categoryOptions='<option value="">Chọn danh mục...</option>'+db.categories.map(x=>'<option value="'+esc(x.id)+'" '+(matchCategory?.id===x.id?"selected":"")+'>'+esc(x.name)+'</option>').join("");
     const componentOptions='<option value="">Chọn linh kiện...</option>'+db.components.map(x=>'<option value="'+esc(x.id)+'" '+(existing?.id===x.id?"selected":"")+'>'+esc(x.name+" · "+(x.mpn||x.code))+'</option>').join("");
-    const actionOptions='<option value="new" '+(!existing?"selected":"")+'>Tạo linh kiện mới</option>'+(existing?'<option value="stock" selected>Cộng vào linh kiện đã có</option>':'')+'<option value="skip">Bỏ qua dòng này</option>';
+    const actionOptions='<option value="new" '+(!existing?"selected":"")+'>Tạo linh kiện mới</option>'+(existing?'<option value="stock" selected>Cộng vào linh kiện đã có</option>':"")+'<option value="skip">Bỏ qua dòng này</option>';
+    const confidence=Math.max(0,Math.min(1,Number(item.confidence)||0));
+    const quantity=item.quantity==null?1:item.quantity;
+    const defaultQtyNote=item.quantityDefaulted?'<div class="ai-parts-assumption"><i class="ti ti-info-circle"></i> Bạn chưa ghi số lượng; hệ thống tạm đặt <strong>1</strong>. Hãy sửa nếu cần.</div>':"";
+    return '<article class="ai-import-row ai-import-row-compact" data-ai-row="'+index+'">'+
+      '<div class="ai-import-row-head"><div><span class="ai-import-index">LINH KIỆN '+String(index+1).padStart(2,"0")+'</span><h3>'+esc(item.name||item.value||"Linh kiện chưa rõ tên")+'</h3><small>'+esc(item.evidence||"AI nhận diện từ danh sách văn bản")+'</small></div><span class="ai-confidence" data-confidence="'+confidence+'">'+Math.round(confidence*100)+'% tin cậy</span></div>'+
+      defaultQtyNote+
+      '<div class="form-grid ai-import-grid ai-parts-grid"><div class="field"><label>Hành động</label><select name="action" data-ai-action>'+actionOptions+'</select></div>'+
+      (existing?'<div class="field" data-ai-existing-wrap><label>Linh kiện nhận số lượng</label><select name="existingId">'+componentOptions+'</select></div>':'<input type="hidden" name="existingId" value="">')+
+      '<div class="field"><label>Tên linh kiện *</label><input name="name" required value="'+esc(item.name||"")+'"></div>'+
+      '<div class="field"><label>Giá trị</label><input name="value" value="'+esc(item.value||"")+'" placeholder="Ví dụ: 5 kΩ, 10 µF"></div>'+
+      '<div class="field"><label>Package</label><input name="package" value="'+esc(item.package||"")+'" placeholder="0805, 0603..."></div>'+
+      '<div class="field"><label>Danh mục *</label><select name="categoryId" required>'+categoryOptions+'</select></div>'+
+      '<div class="field"><label>Số lượng</label><input name="quantity" type="number" min="0" step="1" required value="'+esc(String(quantity))+'"></div>'+
+      '<div class="field"><label>Vị trí kho</label><select name="locationId">'+locOptions(db.locations[0]?.id||"")+'</select></div>'+
+      '<div class="field"><label>Nhà sản xuất</label><input name="manufacturer" value="'+esc(item.manufacturer||"")+'"></div>'+
+      '<div class="field"><label>MPN (nếu có)</label><input name="mpn" value="'+esc(item.mpn||"")+'"></div></div>'+
+      '<input type="hidden" name="code" value="'+esc(aiSuggestedCode(item,index))+'">'+
+      '<input type="hidden" name="unit" value="'+esc(item.unit||"cái")+'">'+
+      '<input type="hidden" name="minQty" value="'+Number(db.settings.lowStockDefault??3)+'">'+
+      '<input type="hidden" name="unitPrice" value="">'+
+      '<input type="hidden" name="currency" value="VND">'+
+      '<input type="hidden" name="supplier" value="">'+
+      '<input type="hidden" name="invoiceNumber" value="">'+
+      '<input type="hidden" name="invoiceDate" value="">'+
+      '<input type="hidden" name="datasheet" value="'+esc(item.datasheetUrl||"")+'">'+
+      '<input type="hidden" name="footprint" value="'+esc(item.footprintUrl||"")+'">'+
+      '<input type="hidden" name="symbol" value="'+esc(item.symbolUrl||"")+'">'+
+      '<input type="hidden" name="model3d" value="'+esc(item.model3dUrl||"")+'">'+
+      '<input type="hidden" name="imageUrl" value="'+esc(item.imageUrl||"")+'">'+
+      '<input type="hidden" name="purchaseUrl" value="'+esc(item.productUrl||"")+'">'+
+      '<textarea name="specs" hidden>'+esc(aiSpecsText(item.specs))+'</textarea>'+
+      '<input type="checkbox" name="datasheetPublic" hidden>'+
+      '<span class="ai-confidence" data-confidence="'+confidence+'" hidden>'+Math.round(confidence*100)+'%</span></article>';
+  }
+  function aiImportRowHtml(item,index){
+    if(pendingAiImport?.inputKind==="parts_list")return aiPartsListRowHtml(item,index);
+    const existing=db.components.find(x=>item.mpn&&String(x.mpn||"").trim().toLowerCase()===String(item.mpn).trim().toLowerCase());
+    const matchCategory=db.categories.find(x=>String(x.name||"").toLowerCase()===String(item.category||"").toLowerCase())||db.categories.find(x=>item.category&&String(x.name||"").toLowerCase().includes(String(item.category).toLowerCase()));
+    const categoryOptions='<option value="">Chọn danh mục...</option>'+db.categories.map(x=>'<option value="'+esc(x.id)+'" '+(matchCategory?.id===x.id?"selected":"")+'>'+esc(x.name)+'</option>').join("");
+    const componentOptions='<option value="">Chọn linh kiện...</option>'+db.components.map(x=>'<option value="'+esc(x.id)+'" '+(existing?.id===x.id?"selected":"")+'>'+esc(x.name+" · "+(x.mpn||x.code))+'</option>').join("");
+    const actionOptions='<option value="new" '+(!existing?"selected":"")+'>Tạo linh kiện mới</option>'+(existing?'<option value="stock" selected>Cộng vào linh kiện đã có</option>':"")+'<option value="skip">Bỏ qua dòng này</option>';
     const candidates=(item.datasheetCandidates||[]).map(x=>'<div class="ai-import-candidate"><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+icon("ti-file-type-pdf")+esc(x.label||"Datasheet")+'</a><button type="button" data-action="choose-ai-datasheet" data-row="'+index+'" data-url="'+esc(x.url)+'">Chọn link</button></div>').join("");
     const quantity=item.quantity==null?"":String(item.quantity),price=item.unitPrice==null?"":String(item.unitPrice);
     const currency=item.currency||pendingAiImport?.invoice?.currency||"VND",supplier=item.supplier||pendingAiImport?.invoice?.supplier||"";
     const invoiceNumber=item.invoiceNumber||pendingAiImport?.invoice?.invoiceNumber||"",invoiceDate=item.invoiceDate||pendingAiImport?.invoice?.invoiceDate||"";
+    const confidence=Math.max(0,Math.min(1,Number(item.confidence)||0));
     return '<article class="ai-import-row" data-ai-row="'+index+'">'+
-      '<div class="ai-import-row-head"><div><span class="ai-import-index">ITEM '+String(index+1).padStart(2,"0")+'</span><h3>'+esc(item.name||item.mpn||"Linh kiện chưa rõ tên")+'</h3><small>MPN: '+esc(item.mpn||"Chưa nhận diện")+' · '+esc(item.evidence||"Không có trích dẫn nguồn")+'</small></div><span class="ai-confidence">'+Math.round((item.confidence||0)*100)+'% tin cậy</span></div>'+
-      (existing?'<div class="ai-duplicate-warning">'+icon("ti-alert-triangle")+' Đã có linh kiện cùng MPN: '+esc(existing.name)+' ('+esc(existing.code)+'). Kiểm tra trước khi nhập trùng.</div>':'')+
+      '<div class="ai-import-row-head"><div><span class="ai-import-index">ITEM '+String(index+1).padStart(2,"0")+'</span><h3>'+esc(item.name||item.mpn||"Linh kiện chưa rõ tên")+'</h3><small>MPN: '+esc(item.mpn||"Chưa nhận diện")+' · '+esc(item.evidence||"Không có trích dẫn nguồn")+'</small></div><span class="ai-confidence" data-confidence="'+confidence+'">'+Math.round(confidence*100)+'% tin cậy</span></div>'+
+      (existing?'<div class="ai-duplicate-warning">'+icon("ti-alert-triangle")+' Đã có linh kiện cùng MPN: '+esc(existing.name)+' ('+esc(existing.code)+'). Kiểm tra trước khi nhập trùng.</div>':"")+
       '<div class="form-grid ai-import-grid"><div class="field"><label>Hành động</label><select name="action" data-ai-action>'+actionOptions+'</select></div>'+
       '<div class="field" data-ai-existing-wrap '+(existing?"":"hidden")+'><label>Linh kiện nhận số lượng</label><select name="existingId">'+componentOptions+'</select></div>'+
       '<div class="field"><label>Mã nội bộ</label><input name="code" value="'+esc(aiSuggestedCode(item,index))+'"></div>'+
@@ -581,12 +624,18 @@
   }
   function openAiImportReview(data){
     pendingAiImport=data;
-    const invoice=data.invoice||{},cards=data.items.map((item,index)=>aiImportRowHtml(item,index)).join("");
+    const isPartsList=data.inputKind==="parts_list";
+    const invoice=data.invoice||{};
+    const cards=data.items.map((item,index)=>aiImportRowHtml(item,index)).join("");
+    const invoiceMeta=isPartsList?"":'<div class="form-grid ai-invoice-meta"><div class="field"><label>Nhà cung cấp / cửa hàng</label><input id="aiImportSupplier" value="'+esc(invoice.supplier||"")+'"></div><div class="field"><label>Số hóa đơn</label><input id="aiImportInvoiceNumber" value="'+esc(invoice.invoiceNumber||"")+'"></div><div class="field"><label>Ngày hóa đơn</label><input id="aiImportInvoiceDate" value="'+esc(invoice.invoiceDate||"")+'"></div><div class="field"><label>Tiền tệ mặc định</label><input id="aiImportCurrency" value="'+esc(invoice.currency||"VND")+'"></div></div>';
+    const title=isPartsList?"Kiểm tra danh sách linh kiện":"Kiểm tra dữ liệu trước khi nhập";
+    const subtitle=isPartsList?"AI đã tách từng mô tả thành linh kiện riêng. Kiểm tra giá trị, package, số lượng, danh mục và vị trí kho trước khi xác nhận.":"Sửa những trường AI chưa đọc chính xác. Số lượng chưa nhận diện được sẽ để trống và bắt buộc nhập.";
+    const note=isPartsList?"Số lượng không được ghi rõ sẽ tạm đặt 1 để bạn chỉnh sửa; chưa có dữ liệu nào được lưu trước khi CONFIRM.":"Chưa có dữ liệu nào được ghi. Một lần CONFIRM sẽ tạo linh kiện mới, cộng tồn kho cho MPN trùng nếu bạn chọn, và ghi nhật ký nhập kho.";
     const body='<div class="ai-import-review-summary"><div><span class="eyebrow">AI ANALYSIS COMPLETE</span><h3>'+data.items.length+' dòng linh kiện được nhận diện</h3><p>'+esc(data.note||"Kiểm tra các trường và xác nhận nhập kho.")+'</p></div><span class="tag tag-green">BẢN NHÁP</span></div>'+
-      '<div class="form-grid ai-invoice-meta"><div class="field"><label>Nhà cung cấp / cửa hàng</label><input id="aiImportSupplier" value="'+esc(invoice.supplier||"")+'"></div><div class="field"><label>Số hóa đơn</label><input id="aiImportInvoiceNumber" value="'+esc(invoice.invoiceNumber||"")+'"></div><div class="field"><label>Ngày hóa đơn</label><input id="aiImportInvoiceDate" value="'+esc(invoice.invoiceDate||"")+'"></div><div class="field"><label>Tiền tệ mặc định</label><input id="aiImportCurrency" value="'+esc(invoice.currency||"VND")+'"></div></div>'+
+      invoiceMeta+
       '<div class="ai-import-review-list" id="aiImportReview">'+cards+'</div>'+
-      '<div class="ai-import-confirm-note"><i class="ti ti-shield-check"></i><span>Chưa có dữ liệu nào được ghi. Một lần CONFIRM sẽ tạo linh kiện mới, cộng tồn kho cho MPN trùng nếu bạn chọn, và ghi nhật ký nhập kho.</span></div>';
-    modal("Kiểm tra dữ liệu trước khi nhập","Sửa những trường AI chưa đọc chính xác. Số lượng chưa nhận diện được sẽ để trống và bắt buộc nhập.",body,'<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="confirm-ai-import" type="button">'+icon("ti-check")+' CONFIRM · Nhập '+data.items.length+' dòng</button>',true);
+      '<div class="ai-import-confirm-note"><i class="ti ti-shield-check"></i><span>'+note+'</span></div>';
+    modal(title,subtitle,body,'<button class="btn" data-action="close">Hủy</button><button class="btn btn-primary" data-action="confirm-ai-import" type="button">'+icon("ti-check")+' CONFIRM · Nhập '+data.items.length+' dòng</button>',true);
   }
   function parseAiSpecs(value){
     const out={};
@@ -610,7 +659,7 @@
       for(const [label,url] of [["Datasheet",datasheet],["Footprint",footprint],["Symbol",symbol],["3D Model",model3d],["Ảnh linh kiện",imageUrl],["Link sản phẩm",purchaseUrl]])if(url&&!safeGitHubBomUrl(url)){toast(label+" không hợp lệ","Chỉ chấp nhận URL HTTPS.","error");return;}
       const unitPriceText=read("unitPrice"),unitPrice=unitPriceText===""?null:Number(unitPriceText);
       if(unitPrice!==null&&(!Number.isFinite(unitPrice)||unitPrice<0)){toast("Đơn giá không hợp lệ","Kiểm tra lại đơn giá.","error");return;}
-      const op={action,quantity,locationId,existingId:read("existingId"),code:read("code"),name:read("name"),categoryId:read("categoryId"),mpn:read("mpn"),manufacturer:read("manufacturer"),package:read("package"),value:read("value"),unit:read("unit")||"cái",minQty:Number(read("minQty")||0),unitPrice,currency:read("currency")||defaultCurrency,supplier:read("supplier")||supplier,invoiceNumber:read("invoiceNumber")||invoiceNumber,invoiceDate:read("invoiceDate")||invoiceDate,datasheet,footprint,symbol,model3d,imageUrl,purchaseUrl,specs:parseAiSpecs(read("specs")),datasheetPublic:row.querySelector('[name="datasheetPublic"]').checked,confidence:Number(row.querySelector(".ai-confidence")?.textContent.replace("%","")||0)/100};
+      const op={action,quantity,locationId,existingId:read("existingId"),code:read("code"),name:read("name"),categoryId:read("categoryId"),mpn:read("mpn"),manufacturer:read("manufacturer"),package:read("package"),value:read("value"),unit:read("unit")||"cái",minQty:Number(read("minQty")||0),unitPrice,currency:read("currency")||defaultCurrency,supplier:read("supplier")||supplier,invoiceNumber:read("invoiceNumber")||invoiceNumber,invoiceDate:read("invoiceDate")||invoiceDate,datasheet,footprint,symbol,model3d,imageUrl,purchaseUrl,specs:parseAiSpecs(read("specs")),datasheetPublic:row.querySelector('[name="datasheetPublic"]').checked,confidence:Number(row.querySelector(".ai-confidence")?.dataset.confidence||0)};
       if(action==="new"){
         if(!op.name||!op.code||!op.categoryId||!category(op.categoryId)){toast("Thiếu thông tin bắt buộc","Tên, mã nội bộ và danh mục là bắt buộc cho linh kiện mới.","error");return;}
         const codeKey=op.code.toLowerCase();if(codes.has(codeKey)){toast("Mã nội bộ bị trùng","Đổi mã nội bộ cho dòng "+op.name+" trước khi xác nhận.","error");return;}codes.add(codeKey);
